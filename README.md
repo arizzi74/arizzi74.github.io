@@ -28,6 +28,14 @@ The visual style matches the Twarm project site: charcoal backgrounds and panels
 - `assets/smart-stage-remote.png`: https://arizzi74.github.io/Smart-Stage/assets/remote.png
 - `assets/twarm.png`: https://arizzi74.github.io/Twarm/assets/screenshots/webui-desktop.png — actual Twarm WebUI with fictional demo sessions, copied from the Twarm project site assets on 2026-11-14.
 
-Twarm is a coding agent control hub. Its 0.7.32 card presents current Codex and Claude Code support through dedicated workers, with session switching, reported usage, and web or Telegram access across servers. It distinguishes Codex steering from queued Claude follow-ups; shared local terminal attachment and project archive/restore are Codex features. The card links to the 0.7.32 release and the Twarm website for installation and provider details. Context visibility helps users manage their workflow; it does not imply automatic token savings.
+Twarm is a coding agent control hub. Its 0.7.33 card presents current Codex and Claude Code support through dedicated workers, with session switching, reported usage, and web or Telegram access across servers. It distinguishes Codex steering from queued Claude follow-ups; shared local terminal attachment and project archive/restore are Codex features. The card links to the 0.7.33 release and the Twarm website for installation and provider details. Context visibility helps users manage their workflow; it does not imply automatic token savings.
 
 No external fonts, analytics, client-side API calls, or third-party scripts are required.
+
+## Legacy project links
+
+The `MACT/` and `Codex-Telegram-Gateway/` folders forward historical project-site
+URLs to `/Twarm/`. The root 404 page preserves deeper legacy paths, query strings
+and fragments, while leaving unrelated missing URLs as a regular not-found page.
+These routes use the existing user-site Pages deployment; compatibility
+repositories retain installer/release forwarding without requiring Pages setup.
