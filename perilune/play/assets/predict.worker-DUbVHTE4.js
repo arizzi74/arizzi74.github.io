@@ -1,4 +1,4 @@
-import{t as oe}from"./orbits-CVUSxSsc.js";function lt(e,t){return!e||typeof e!=`object`||Array.isArray(e)?!1:Object.keys(e).length===3&&(e.chapter===`landing`||e.chapter===`moon`||e.chapter===`jupiter`)&&typeof e.guided==`boolean`&&Number.isFinite(e.since)&&e.since>=0&&e.since<=t}
+import{t as oe}from"./orbits-CVUSxSsc.js";function lt(e,t){if(!e||typeof e!=`object`||Array.isArray(e))return!1;let n=Object.hasOwn(e,`rear`);return n&&(e.chapter!==`moon`||e.rear!==!0)?!1:Object.keys(e).length===(n?4:3)&&(e.chapter===`landing`||e.chapter===`moon`||e.chapter===`jupiter`)&&typeof e.guided==`boolean`&&Number.isFinite(e.since)&&e.since>=0&&e.since<=t}
 /**
 * @license
 * Copyright 2010-2026 Three.js Authors

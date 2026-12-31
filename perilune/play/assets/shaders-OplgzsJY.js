@@ -2064,9 +2064,7 @@ void main(){
   if(distant>=1.){gl_FragColor=pointSource;return;}
  }
 
- // The Jovian flattening disappears gradually as the envelope burns off.
- float flatten=mix(uObserver.w,1.,smoothstep(2.12,4.87,age));
- vec3 scale=vec3(1.,flatten,1.);
+ vec3 scale=vec3(1.,uObserver.w,1.);
  vec3 s=ro*scale,u=normalize(rd*scale);
  vec3 closest=cross(u,cross(s,u));
  float r=length(closest);
@@ -2084,12 +2082,19 @@ void main(){
   if(disc>.5)stop=inside?start:start+max(0.,(-axis-mu)/length(rd*scale));
  }
  vec3 glow=vec3(0.);
- if(axis<0.&&r<9.){
-  if(r>.965)glow+=corona(closest/max(.001,r),r,px,flare);
+ // At low altitude the eye sits in the corona. Once the tangent point
+ // passes behind us the near half of the column is still visible. Fade
+ // its optical depth and sample the tail instead of cutting the sky in two.
+ float column=1.-smoothstep(-.28,.32,axis);
+ if(column>0.&&r<9.){
+  float back=max(0.,axis);
+  float tailRadius=axis<=0.?r:sqrt(r*r+1.85*back*back);
+  if(tailRadius>.965)glow+=corona(closest/max(.001,r),tailRadius,px,flare);
   if(age>2.&&h>.86&&h<1.53&&px<.086)glow+=arches(rd,q,start,stop,px,flare)*
    smoothstep(2.,4.,age)*(1.-smoothstep(.044,.086,px));
-  float glare=.148*exp(-.51*r)+.18*flare*exp(-.45*r);
-  glow+=vec3(1.,.593,.309)*glare*smoothstep(.7,3.8,age)*(1.-smoothstep(5.5,9.,r));
+  float glare=.148*exp(-.51*tailRadius)+.18*flare*exp(-.45*tailRadius);
+  glow+=vec3(1.,.593,.309)*glare*smoothstep(.7,3.8,age)*(1.-smoothstep(5.5,9.,tailRadius));
+  glow*=column;
  }
  if(cloud>0.){
   vec4 dust=outflow(rd,q,start,stop,age)*cloud;

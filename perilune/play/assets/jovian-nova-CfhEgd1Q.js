@@ -1196,7 +1196,6 @@ fn pv_main() {
     var core: f32;
     var halo: f32;
     var response: f32;
-    var flatten: f32;
     var scale: vec3<f32>;
     var s_1: vec3<f32>;
     var u: vec3<f32>;
@@ -1213,6 +1212,10 @@ fn pv_main() {
     var n_3: vec3<f32>;
     var local_10: f32;
     var glow_1: vec3<f32> = vec3(0f);
+    var column: f32;
+    var back: f32;
+    var local_11: f32;
+    var tailRadius: f32;
     var glare: f32;
     var dust_1: vec4<f32>;
     var rgb: vec3<f32>;
@@ -1329,185 +1332,202 @@ fn pv_main() {
             }
         }
     }
-    let _e258 = uObserver;
-    let _e263 = age_3;
-    flatten = mix(_e258.w, 1f, smoothstep(2.12f, 4.87f, _e263));
-    let _e268 = flatten;
-    scale = vec3<f32>(1f, _e268, 1f);
-    let _e272 = ro;
-    let _e273 = scale;
-    s_1 = (_e272 * _e273);
-    let _e276 = rd_6;
-    let _e277 = scale;
-    u = normalize((_e276 * _e277));
-    let _e281 = u;
+    let _e259 = uObserver;
+    scale = vec3<f32>(1f, _e259.w, 1f);
+    let _e264 = ro;
+    let _e265 = scale;
+    s_1 = (_e264 * _e265);
+    let _e268 = rd_6;
+    let _e269 = scale;
+    u = normalize((_e268 * _e269));
+    let _e273 = u;
+    let _e274 = s_1;
+    let _e275 = u;
+    closest = cross(_e273, cross(_e274, _e275));
+    let _e279 = closest;
+    r_3 = length(_e279);
     let _e282 = s_1;
     let _e283 = u;
-    closest = cross(_e281, cross(_e282, _e283));
-    let _e287 = closest;
-    r_3 = length(_e287);
-    let _e290 = s_1;
-    let _e291 = u;
-    axis_1 = dot(_e290, _e291);
-    let _e294 = px_8;
-    aa = clamp((_e294 * 0.65f), 0.00005f, 0.4f);
-    let _e303 = aa;
-    let _e306 = aa;
-    let _e308 = r_3;
-    let _e311 = axis_1;
-    disc = ((1f - smoothstep((1f - _e303), (1f + _e306), _e308)) * step(_e311, 0f));
-    let _e318 = r_3;
-    let _e319 = r_3;
-    mu_2 = sqrt(max(0f, (1f - (_e318 * _e319))));
-    let _e330 = disc;
-    let _e333 = s_1;
-    let _e334 = s_1;
-    if ((_e330 > 0f) || (dot(_e333, _e334) < 1f)) {
+    axis_1 = dot(_e282, _e283);
+    let _e286 = px_8;
+    aa = clamp((_e286 * 0.65f), 0.00005f, 0.4f);
+    let _e295 = aa;
+    let _e298 = aa;
+    let _e300 = r_3;
+    let _e303 = axis_1;
+    disc = ((1f - smoothstep((1f - _e295), (1f + _e298), _e300)) * step(_e303, 0f));
+    let _e310 = r_3;
+    let _e311 = r_3;
+    mu_2 = sqrt(max(0f, (1f - (_e310 * _e311))));
+    let _e322 = disc;
+    let _e325 = s_1;
+    let _e326 = s_1;
+    if ((_e322 > 0f) || (dot(_e325, _e326) < 1f)) {
         {
-            let _e339 = s_1;
-            let _e340 = s_1;
-            inside = (dot(_e339, _e340) < 1f);
-            let _e345 = closest;
-            let _e346 = u;
-            let _e347 = inside;
-            if _e347 {
-                let _e348 = mu_2;
-                local_9 = _e348;
+            let _e331 = s_1;
+            let _e332 = s_1;
+            inside = (dot(_e331, _e332) < 1f);
+            let _e337 = closest;
+            let _e338 = u;
+            let _e339 = inside;
+            if _e339 {
+                let _e340 = mu_2;
+                local_9 = _e340;
             } else {
-                let _e349 = mu_2;
-                local_9 = -(_e349);
+                let _e341 = mu_2;
+                local_9 = -(_e341);
             }
-            let _e352 = local_9;
-            let _e355 = unit3_((_e345 + (_e346 * _e352)));
-            n_3 = _e355;
-            let _e357 = inside;
-            if _e357 {
+            let _e344 = local_9;
+            let _e347 = unit3_((_e337 + (_e338 * _e344)));
+            n_3 = _e347;
+            let _e349 = inside;
+            if _e349 {
                 disc = 1f;
             }
-            let _e359 = n_3;
-            let _e360 = mu_2;
-            let _e361 = px_8;
-            let _e362 = flare_6;
-            let _e363 = photosphere(_e359, _e360, _e361, _e362);
-            let _e364 = disc;
-            result_1 = (_e363 * _e364);
-            let _e366 = disc;
-            if (_e366 > 0.5f) {
-                let _e369 = inside;
-                if _e369 {
-                    let _e370 = start_8;
-                    local_10 = _e370;
+            let _e351 = n_3;
+            let _e352 = mu_2;
+            let _e353 = px_8;
+            let _e354 = flare_6;
+            let _e355 = photosphere(_e351, _e352, _e353, _e354);
+            let _e356 = disc;
+            result_1 = (_e355 * _e356);
+            let _e358 = disc;
+            if (_e358 > 0.5f) {
+                let _e361 = inside;
+                if _e361 {
+                    let _e362 = start_8;
+                    local_10 = _e362;
                 } else {
-                    let _e371 = start_8;
-                    let _e373 = axis_1;
-                    let _e375 = mu_2;
-                    let _e377 = rd_6;
-                    let _e378 = scale;
-                    local_10 = (_e371 + max(0f, ((-(_e373) - _e375) / length((_e377 * _e378)))));
+                    let _e363 = start_8;
+                    let _e365 = axis_1;
+                    let _e367 = mu_2;
+                    let _e369 = rd_6;
+                    let _e370 = scale;
+                    local_10 = (_e363 + max(0f, ((-(_e365) - _e367) / length((_e369 * _e370)))));
                 }
-                let _e385 = local_10;
-                stop_8 = _e385;
+                let _e377 = local_10;
+                stop_8 = _e377;
             }
         }
     }
-    let _e389 = axis_1;
+    let _e385 = axis_1;
+    column = (1f - smoothstep(-0.28f, 0.32f, _e385));
+    let _e389 = column;
     let _e392 = r_3;
-    if ((_e389 < 0f) && (_e392 < 9f)) {
+    if ((_e389 > 0f) && (_e392 < 9f)) {
         {
-            let _e396 = r_3;
-            if (_e396 > 0.965f) {
-                let _e399 = glow_1;
-                let _e400 = closest;
-                let _e402 = r_3;
-                let _e406 = r_3;
-                let _e407 = px_8;
-                let _e408 = flare_6;
-                let _e409 = corona((_e400 / vec3(max(0.001f, _e402))), _e406, _e407, _e408);
-                glow_1 = (_e399 + _e409);
+            let _e397 = axis_1;
+            back = max(0f, _e397);
+            let _e400 = axis_1;
+            if (_e400 <= 0f) {
+                let _e403 = r_3;
+                local_11 = _e403;
+            } else {
+                let _e404 = r_3;
+                let _e405 = r_3;
+                let _e408 = back;
+                let _e410 = back;
+                local_11 = sqrt(((_e404 * _e405) + ((1.85f * _e408) * _e410)));
             }
-            let _e411 = age_3;
-            let _e414 = h;
-            let _e418 = h;
-            let _e422 = px_8;
-            if ((((_e411 > 2f) && (_e414 > 0.86f)) && (_e418 < 1.53f)) && (_e422 < 0.086f)) {
-                let _e426 = glow_1;
-                let _e427 = rd_6;
-                let _e428 = q_6;
-                let _e429 = start_8;
-                let _e430 = stop_8;
-                let _e431 = px_8;
-                let _e432 = flare_6;
-                let _e433 = arches(_e427, _e428, _e429, _e430, _e431, _e432);
-                let _e436 = age_3;
-                let _e442 = px_8;
-                glow_1 = (_e426 + ((_e433 * smoothstep(2f, 4f, _e436)) * (1f - smoothstep(0.044f, 0.086f, _e442))));
+            let _e415 = local_11;
+            tailRadius = _e415;
+            let _e417 = tailRadius;
+            if (_e417 > 0.965f) {
+                let _e420 = glow_1;
+                let _e421 = closest;
+                let _e423 = r_3;
+                let _e427 = tailRadius;
+                let _e428 = px_8;
+                let _e429 = flare_6;
+                let _e430 = corona((_e421 / vec3(max(0.001f, _e423))), _e427, _e428, _e429);
+                glow_1 = (_e420 + _e430);
             }
-            let _e450 = r_3;
-            let _e455 = flare_6;
-            let _e459 = r_3;
-            glare = ((0.148f * exp((-0.51f * _e450))) + ((0.18f * _e455) * exp((-0.45f * _e459))));
-            let _e465 = glow_1;
-            let _e470 = glare;
-            let _e474 = age_3;
-            let _e480 = r_3;
-            glow_1 = (_e465 + (((vec3<f32>(1f, 0.593f, 0.309f) * _e470) * smoothstep(0.7f, 3.8f, _e474)) * (1f - smoothstep(5.5f, 9f, _e480))));
+            let _e432 = age_3;
+            let _e435 = h;
+            let _e439 = h;
+            let _e443 = px_8;
+            if ((((_e432 > 2f) && (_e435 > 0.86f)) && (_e439 < 1.53f)) && (_e443 < 0.086f)) {
+                let _e447 = glow_1;
+                let _e448 = rd_6;
+                let _e449 = q_6;
+                let _e450 = start_8;
+                let _e451 = stop_8;
+                let _e452 = px_8;
+                let _e453 = flare_6;
+                let _e454 = arches(_e448, _e449, _e450, _e451, _e452, _e453);
+                let _e457 = age_3;
+                let _e463 = px_8;
+                glow_1 = (_e447 + ((_e454 * smoothstep(2f, 4f, _e457)) * (1f - smoothstep(0.044f, 0.086f, _e463))));
+            }
+            let _e471 = tailRadius;
+            let _e476 = flare_6;
+            let _e480 = tailRadius;
+            glare = ((0.148f * exp((-0.51f * _e471))) + ((0.18f * _e476) * exp((-0.45f * _e480))));
+            let _e486 = glow_1;
+            let _e491 = glare;
+            let _e495 = age_3;
+            let _e501 = tailRadius;
+            glow_1 = (_e486 + (((vec3<f32>(1f, 0.593f, 0.309f) * _e491) * smoothstep(0.7f, 3.8f, _e495)) * (1f - smoothstep(5.5f, 9f, _e501))));
+            let _e506 = glow_1;
+            let _e507 = column;
+            glow_1 = (_e506 * _e507);
         }
     }
-    let _e485 = cloud;
-    if (_e485 > 0f) {
+    let _e509 = cloud;
+    if (_e509 > 0f) {
         {
-            let _e488 = rd_6;
-            let _e489 = q_6;
-            let _e490 = start_8;
-            let _e491 = stop_8;
-            let _e492 = age_3;
-            let _e493 = outflow(_e488, _e489, _e490, _e491, _e492);
-            let _e494 = cloud;
-            dust_1 = (_e493 * _e494);
-            let _e497 = result_1;
-            let _e499 = result_1;
-            let _e502 = dust_1;
-            let _e507 = (_e499.xyz * (1f - (_e502.w * 0.31f)));
-            result_1.x = _e507.x;
-            result_1.y = _e507.y;
-            result_1.z = _e507.z;
-            let _e514 = glow_1;
-            let _e516 = dust_1;
-            let _e522 = dust_1;
-            glow_1 = ((_e514 * (1f - (_e516.w * 0.68f))) + (_e522.xyz * 1.28f));
-            let _e528 = result_1;
-            let _e530 = dust_1;
-            let _e533 = result_1;
-            result_1.w = (_e528.w + (_e530.w * (1f - _e533.w)));
+            let _e512 = rd_6;
+            let _e513 = q_6;
+            let _e514 = start_8;
+            let _e515 = stop_8;
+            let _e516 = age_3;
+            let _e517 = outflow(_e512, _e513, _e514, _e515, _e516);
+            let _e518 = cloud;
+            dust_1 = (_e517 * _e518);
+            let _e521 = result_1;
+            let _e523 = result_1;
+            let _e526 = dust_1;
+            let _e531 = (_e523.xyz * (1f - (_e526.w * 0.31f)));
+            result_1.x = _e531.x;
+            result_1.y = _e531.y;
+            result_1.z = _e531.z;
+            let _e538 = glow_1;
+            let _e540 = dust_1;
+            let _e546 = dust_1;
+            glow_1 = ((_e538 * (1f - (_e540.w * 0.68f))) + (_e546.xyz * 1.28f));
+            let _e552 = result_1;
+            let _e554 = dust_1;
+            let _e557 = result_1;
+            result_1.w = (_e552.w + (_e554.w * (1f - _e557.w)));
         }
     }
-    let _e538 = flash;
-    if (_e538 > 0f) {
-        let _e541 = glow_1;
-        let _e542 = rd_6;
-        let _e543 = q_6;
-        let _e544 = start_8;
-        let _e545 = stop_8;
-        let _e546 = shock;
-        let _e547 = px_8;
-        let _e548 = wave(_e542, _e543, _e544, _e545, _e546, _e547);
-        let _e549 = flash;
-        let _e553 = boost;
-        glow_1 = (_e541 + ((_e548 * _e549) * (0.5f + (0.5f * _e553))));
+    let _e562 = flash;
+    if (_e562 > 0f) {
+        let _e565 = glow_1;
+        let _e566 = rd_6;
+        let _e567 = q_6;
+        let _e568 = start_8;
+        let _e569 = stop_8;
+        let _e570 = shock;
+        let _e571 = px_8;
+        let _e572 = wave(_e566, _e567, _e568, _e569, _e570, _e571);
+        let _e573 = flash;
+        let _e577 = boost;
+        glow_1 = (_e565 + ((_e572 * _e573) * (0.5f + (0.5f * _e577))));
     }
-    let _e558 = result_1;
-    let _e560 = glow_1;
-    rgb = (_e558.xyz + _e560);
-    let _e563 = rgb;
-    over = max((_e563 - vec3(0.773f)), vec3(0f));
-    let _e571 = rgb;
-    let _e577 = over;
-    rgb = (min(_e571, vec3(0.773f)) + (0.227f * (vec3(1f) - exp((-(_e577) / vec3(0.227f))))));
+    let _e582 = result_1;
+    let _e584 = glow_1;
+    rgb = (_e582.xyz + _e584);
     let _e587 = rgb;
-    let _e588 = result_1;
-    let _e597 = pointSource;
-    let _e598 = distant;
-    pv_fragColor = mix(vec4<f32>(_e587.x, _e587.y, _e587.z, clamp(_e588.w, 0f, 1f)), _e597, vec4(_e598));
+    over = max((_e587 - vec3(0.773f)), vec3(0f));
+    let _e595 = rgb;
+    let _e601 = over;
+    rgb = (min(_e595, vec3(0.773f)) + (0.227f * (vec3(1f) - exp((-(_e601) / vec3(0.227f))))));
+    let _e611 = rgb;
+    let _e612 = result_1;
+    let _e621 = pointSource;
+    let _e622 = distant;
+    pv_fragColor = mix(vec4<f32>(_e611.x, _e611.y, _e611.z, clamp(_e612.w, 0f, 1f)), _e621, vec4(_e622));
     return;
 }
 
