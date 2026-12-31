@@ -1449,6 +1449,7 @@ uniform vec3 axisY;
 uniform vec3 axisZ;
 uniform vec3 eye;
 uniform vec3 light;
+uniform vec4 foregroundA;
 uniform mat3 moment;
 uniform float flatten;
 uniform float c;
@@ -1505,6 +1506,7 @@ void main(){
  vec3 n=hit/SHELL;
  float footprint=max(length(dFdx(n)),length(dFdy(n)));
  if(disc < -aa||dot(eye,dir)>=0.)discard;
+ if(foregroundA.w>0.&&dot(ray,foregroundA.xyz)>0.&&length(cross(ray,foregroundA.xyz))<foregroundA.w)discard;
 
  vec3 normal=normalize(n*vec3(1.,flatten,1.));
  float mu=sqrt(max(0.,disc)/a)/SHELL;
@@ -1709,6 +1711,11 @@ void main(){
  vState=vec4(lit,seed,opacityScale*shadowOpacity*min(1.,height*380.),flare);
 }
 `,w=`uniform vec3 eye;
+uniform vec3 axisX;
+uniform vec3 axisY;
+uniform vec3 axisZ;
+uniform float flatten;
+uniform vec4 foregroundA;
 uniform float activity;
 uniform float exposure;
 uniform float progress;
@@ -1730,6 +1737,11 @@ void main(){
  vec3 pixels=max(fwidth(vLocal),vec3(.00001));
  vec3 d=(1.-coord+face*64.)/pixels;
  float edge=clamp(min(d.x,min(d.y,d.z)),0.,6.);
+ if(foregroundA.w>0.){
+  // Undo the oblate limb transform to test the same sky ray as the mantle.
+  vec3 ray=normalize(axisX*vFromEye.x+axisY*(vFromEye.y/flatten)+axisZ*vFromEye.z);
+  if(dot(ray,foregroundA.xyz)>0.&&length(cross(ray,foregroundA.xyz))<foregroundA.w)discard;
+ }
  if(shadowPass>.5){
   gl_FragColor=vec4(.02,.015,.025,vState.z*(.25+.17*smoothstep(0.,2.3,edge)));
   return;
@@ -1784,6 +1796,7 @@ void main(){
 varying vec3 vRay;
 uniform sampler2D uFlux;
 uniform mat3 uLocal;
+uniform vec4 foregroundA;
 uniform vec4 uObserver; // camera in Rj, equator / pole
 uniform vec4 uNova;     // seconds since blackout, front radius, low detail, reduce flashes
 uniform vec4 uMotion;   // two continuous circular flows
@@ -2031,6 +2044,10 @@ void main(){
  float h=length(q);
  float reach=max(max(9.,flash>0.?shock*1.113:0.),px*7.);
  if(age<=.0||h>reach||start>reach)discard;
+ if(foregroundA.w>0.){
+  vec3 ray=normalize(vRay);
+  if(dot(ray,foregroundA.xyz)>0.&&length(cross(ray,foregroundA.xyz))<foregroundA.w)discard;
+ }
 
  // Convolve the distant source with a small lens response before its disc
  // shrinks below a pixel. Preserve its direction, including off-axis views.
