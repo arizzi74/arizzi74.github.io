@@ -18,7 +18,9 @@ The `.nojekyll` file keeps this a plain static site. Existing project sites reta
 
 Edit the project cards in `index.html`. Set `data-category` to `software` or `hardware`; label forks with the existing fork badge. Projects with a website have both website and repository links. All others link directly to their repository. When adding or removing projects, update their visible index numbers in the HTML as well.
 
-The collection includes all 10 public repositories returned by the GitHub API on 2026-09-28, including two forks. Descriptions were checked against the public READMEs and repository descriptions. The homepage repository itself is intentionally not a project card.
+The collection includes 12 projects, including two forks. The homepage repository is omitted from the project cards.
+
+The [Perilune website](https://arizzi74.github.io/perilune/) and [game](https://arizzi74.github.io/perilune/play/) live in this repository under `perilune/`. Build them in the [source repository](https://github.com/arizzi74/Perilune) with `npm ci` and `npm run build:site`. Copy the contents of `dist-site/` into `perilune/`. Keep the account homepage, its other projects and the root `.nojekyll` file in place. The project card reuses the in-game capture at `perilune/images/orbit-1280.webp`. The combined Pages site must stay below [the 1 GB limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
 
 ## Design and assets
 
