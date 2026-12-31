@@ -883,37 +883,80 @@ fn sand(xy: vec2<f32>) -> f32 {
 fn grains(p_4: vec2<f32>) -> vec3<f32> {
     var p_5: vec2<f32>;
     var s: vec2<f32>;
+    var ridges: vec4<f32> = vec4(0.5f);
+    var slope: vec4<f32> = vec4(0.5f);
     var a: vec3<f32>;
     var b: vec3<f32>;
     var c: vec3<f32>;
     var local_1: f32;
+    var fine: vec3<f32>;
+    var remote: f32;
+    var facet: vec2<f32>;
+    var regolith: f32;
 
     p_5 = p_4;
     let _e140 = p_5;
     let _e144 = textureSample(pv_rocks_texture, pv_rocks_sampler, (_e140 / vec2(1493f)));
     s = (_e144.xy - vec2(0.5f));
-    let _e150 = p_5;
-    let _e151 = s;
-    let _e158 = textureSample(pv_stone_texture, pv_stone_sampler, ((_e150 + (_e151 * 1.26f)) / vec2(15f)));
-    a = _e158.xyz;
-    let _e169 = p_5;
-    let _e178 = textureSample(pv_lunar_texture, pv_lunar_sampler, (((mat2x2<f32>(vec2<f32>(0.746f, -0.666f), vec2<f32>(0.666f, 0.746f)) * _e169) / vec2(31.33f)) + vec2<f32>(0.36f, 0.6f)));
-    b = _e178.xyz;
-    let _e189 = p_5;
-    let _e198 = textureSample(pv_stone_texture, pv_stone_sampler, (((mat2x2<f32>(vec2<f32>(0.46f, 0.888f), vec2<f32>(-0.888f, 0.46f)) * _e189) / vec2(19.73f)) + vec2<f32>(0.11f, 0.3f)));
-    c = _e198.xyz;
-    let _e201 = a;
-    let _e202 = c;
-    let _e205 = s;
-    let _e211 = b;
-    let _e212 = planet;
-    if (_e212 == 1f) {
+    let _e156 = planet;
+    if (_e156 == 1f) {
+        {
+            let _e159 = p_5;
+            let _e170 = textureSampleLevel(pv_rocks_texture, pv_rocks_sampler, (((_e159 * 0.0161f) + vec2<f32>(0.7f, 12.4f)) / vec2(256f)), 0f);
+            ridges = _e170;
+            let _e179 = p_5;
+            let _e183 = ridges;
+            let _e192 = textureSampleLevel(pv_rocks_texture, pv_rocks_sampler, ((((mat2x2<f32>(vec2<f32>(0.81f, 0.59f), vec2<f32>(-0.59f, 0.81f)) * _e179) * 0.037f) + (_e183.yz * 1.35f)) / vec2(256f)), 0f);
+            slope = _e192;
+            let _e193 = p_5;
+            let _e195 = ridges;
+            let _e202 = slope;
+            p_5 = (_e193 + ((6.3f * (_e195.xy - vec2(0.5f))) + (3.6f * (_e202.zw - vec2(0.5f)))));
+        }
+    }
+    let _e210 = p_5;
+    let _e211 = s;
+    let _e218 = textureSample(pv_stone_texture, pv_stone_sampler, ((_e210 + (_e211 * 1.26f)) / vec2(15f)));
+    a = _e218.xyz;
+    let _e229 = p_5;
+    let _e238 = textureSample(pv_lunar_texture, pv_lunar_sampler, (((mat2x2<f32>(vec2<f32>(0.746f, -0.666f), vec2<f32>(0.666f, 0.746f)) * _e229) / vec2(31.33f)) + vec2<f32>(0.36f, 0.6f)));
+    b = _e238.xyz;
+    let _e249 = p_5;
+    let _e258 = textureSample(pv_stone_texture, pv_stone_sampler, (((mat2x2<f32>(vec2<f32>(0.46f, 0.888f), vec2<f32>(-0.888f, 0.46f)) * _e249) / vec2(19.73f)) + vec2<f32>(0.11f, 0.3f)));
+    c = _e258.xyz;
+    let _e261 = a;
+    let _e262 = c;
+    let _e265 = s;
+    let _e271 = b;
+    let _e272 = planet;
+    if (_e272 == 1f) {
         local_1 = 0.43f;
     } else {
         local_1 = 0.19f;
     }
-    let _e218 = local_1;
-    return mix(mix(_e201, _e202, vec3((0.51f + (0.42f * _e205.x)))), _e211, vec3(_e218));
+    let _e278 = local_1;
+    fine = mix(mix(_e261, _e262, vec3((0.51f + (0.42f * _e265.x)))), _e271, vec3(_e278));
+    let _e282 = planet;
+    if (_e282 == 1f) {
+        {
+            let _e287 = vTerrainWorld_1;
+            let _e288 = cameraPosition;
+            remote = smoothstep(95f, 485f, length((_e287 - _e288)));
+            let _e295 = ridges;
+            let _e304 = slope;
+            facet = ((vec2(0.5f) + (0.103f * (_e295.yz - vec2(0.5f)))) + (0.058f * (_e304.zw - vec2(0.5f))));
+            let _e314 = ridges;
+            let _e321 = slope;
+            regolith = ((0.338f + (0.108f * (_e314.w - 0.5f))) + (0.036f * (_e321.x - 0.5f)));
+            let _e328 = fine;
+            let _e329 = facet;
+            let _e330 = regolith;
+            let _e334 = remote;
+            fine = mix(_e328, vec3<f32>(_e329.x, _e329.y, _e330), vec3(_e334));
+        }
+    }
+    let _e337 = fine;
+    return _e337;
 }
 
 fn roadLine(a_1: vec2<f32>, w: f32) -> f32 {
@@ -1129,7 +1172,7 @@ fn proceduralSoil(p_12: vec2<f32>, hill_2: f32, crest: f32, silt_2: f32, grit_2:
     var silt_3: f32;
     var grit_3: f32;
     var valley_1: f32;
-    var slope: f32;
+    var slope_1: f32;
     var level: f32;
     var fold: vec2<f32>;
     var band: f32;
@@ -1175,7 +1218,7 @@ fn proceduralSoil(p_12: vec2<f32>, hill_2: f32, crest: f32, silt_2: f32, grit_2:
     grit_3 = grit_2;
     valley_1 = valley;
     let _e152 = vGround_1;
-    slope = smoothstep(0.006f, 0.16f, _e152.y);
+    slope_1 = smoothstep(0.006f, 0.16f, _e152.y);
     let _e156 = vGround_1;
     let _e159 = hill_3;
     let _e165 = silt_3;
@@ -1225,7 +1268,7 @@ fn proceduralSoil(p_12: vec2<f32>, hill_2: f32, crest: f32, silt_2: f32, grit_2:
         let _e300 = hill_3;
         let _e303 = silt_3;
         let _e307 = crest_1;
-        let _e312 = slope;
+        let _e312 = slope_1;
         strata = mix(_e298, (((0.43f * _e300) + (0.35f * _e303)) + (0.22f * _e307)), (0.31f + (0.24f * _e312)));
     }
     let _e318 = planet;
@@ -1237,7 +1280,7 @@ fn proceduralSoil(p_12: vec2<f32>, hill_2: f32, crest: f32, silt_2: f32, grit_2:
         let _e331 = silt_3;
         let _e332 = grit_3;
         let _e333 = duneRelief(_e329, _e330, _e331, _e332);
-        let _e335 = slope;
+        let _e335 = slope_1;
         wind = (_e333 * (1f - _e335));
     }
     let _e339 = planet;
@@ -1248,7 +1291,7 @@ fn proceduralSoil(p_12: vec2<f32>, hill_2: f32, crest: f32, silt_2: f32, grit_2:
             sandflat = mix(vec3<f32>(0.286f, 0.067f, 0.028f), vec3<f32>(0.69f, 0.31f, 0.117f), vec3(((0.72f * _e351) + (0.28f * _e354))));
             let _e368 = strata;
             outcrop = mix(vec3<f32>(0.081f, 0.032f, 0.024f), vec3<f32>(0.432f, 0.137f, 0.051f), vec3(_e368));
-            let _e372 = slope;
+            let _e372 = slope_1;
             let _e376 = hill_3;
             let _e378 = grit_3;
             bed = clamp((_e372 + (0.76f * smoothstep(0.49f, 0.74f, (_e376 + (0.16f * _e378))))), 0f, 1f);
@@ -1303,7 +1346,7 @@ fn proceduralSoil(p_12: vec2<f32>, hill_2: f32, crest: f32, silt_2: f32, grit_2:
                     let _e534 = organics;
                     let _e536 = wind;
                     let _e541 = bank;
-                    let _e542 = slope;
+                    let _e542 = slope_1;
                     let _e546 = grit_3;
                     col = mix((_e534 * (1f + (_e536 * 0.1f))), _e541, vec3(((_e542 * 0.77f) + (0.13f * _e546))));
                     let _e551 = col;
@@ -1348,7 +1391,7 @@ fn proceduralSoil(p_12: vec2<f32>, hill_2: f32, crest: f32, silt_2: f32, grit_2:
                         let _e639 = crest_1;
                         let _e643 = hill_3;
                         let _e647 = silt_3;
-                        let _e651 = slope;
+                        let _e651 = slope_1;
                         crust = smoothstep(0.38f, 0.682f, ((((_e639 * 0.49f) + (0.39f * _e643)) + (0.12f * _e647)) - (0.18f * _e651)));
                         let _e656 = planet;
                         if (_e656 == 29f) {
@@ -1390,7 +1433,7 @@ fn proceduralSoil(p_12: vec2<f32>, hill_2: f32, crest: f32, silt_2: f32, grit_2:
                             col = mix(vec3<f32>(0.022f, 0.026f, 0.031f), vec3<f32>(0.19f, 0.198f, 0.225f), vec3(_e751));
                             let _e754 = col;
                             let _e759 = strata;
-                            let _e761 = slope;
+                            let _e761 = slope_1;
                             let _e764 = glint;
                             col = (_e754 + (((vec3<f32>(0.184f, 0.096f, 0.043f) * _e759) * _e761) + vec3((0.21f * _e764))));
                         }
@@ -1410,7 +1453,7 @@ fn proceduralSoil(p_12: vec2<f32>, hill_2: f32, crest: f32, silt_2: f32, grit_2:
                                 let _e813 = gravel;
                                 let _e814 = shale;
                                 let _e815 = shelf;
-                                let _e818 = slope;
+                                let _e818 = slope_1;
                                 col = mix(_e813, _e814, vec3(clamp(((_e815 * 0.79f) + (_e818 * 0.4f)), 0f, 1f)));
                                 let _e827 = col;
                                 let _e830 = grit_3;
@@ -1446,7 +1489,7 @@ fn proceduralSoil(p_12: vec2<f32>, hill_2: f32, crest: f32, silt_2: f32, grit_2:
                                         beds = mix(vec3<f32>(0.145f, 0.076f, 0.057f), vec3<f32>(0.48f, 0.266f, 0.143f), vec3(_e909));
                                         let _e913 = plateau;
                                         let _e914 = beds;
-                                        let _e916 = slope;
+                                        let _e916 = slope_1;
                                         let _e919 = hill_3;
                                         let _e928 = wind;
                                         col = (mix(_e913, _e914, vec3(clamp(((0.24f + _e916) + (0.57f * _e919)), 0f, 1f))) * (1f + (_e928 * 0.094f)));
@@ -1472,7 +1515,7 @@ fn proceduralSoil(p_12: vec2<f32>, hill_2: f32, crest: f32, silt_2: f32, grit_2:
                                         col = (_e958 * (((0.147f + (0.38f * _e961)) + (0.246f * _e965)) + (0.16f * _e969)));
                                         let _e973 = col;
                                         let _e974 = col;
-                                        let _e982 = slope;
+                                        let _e982 = slope_1;
                                         col = mix(_e973, ((_e974 * 0.44f) + vec3<f32>(0.013f, 0.012f, 0.014f)), vec3((_e982 * 0.49f)));
                                     }
                                 }
@@ -1499,7 +1542,7 @@ fn seaNormal(p_14: vec2<f32>) -> vec2<f32> {
     var rough_2: vec2<f32>;
     var chop_1: vec2<f32>;
     var capillary: vec2<f32>;
-    var slope_1: vec2<f32>;
+    var slope_2: vec2<f32>;
 
     p_15 = p_14;
     let _e140 = tideField;
@@ -1551,9 +1594,9 @@ fn seaNormal(p_14: vec2<f32>) -> vec2<f32> {
     let _e314 = rough_2;
     let _e318 = chop_1;
     let _e322 = capillary;
-    slope_1 = ((((((0.143f * _e303) + (0.216f * _e306)) + (0.26f * _e310)) + (0.369f * _e314)) + (0.367f * _e318)) + (0.29f * _e322));
+    slope_2 = ((((((0.143f * _e303) + (0.216f * _e306)) + (0.26f * _e310)) + (0.369f * _e314)) + (0.367f * _e318)) + (0.29f * _e322));
     let _e326 = axes;
-    let _e327 = slope_1;
+    let _e327 = slope_2;
     return (_e326 * (_e327 * vec2<f32>(1f, 0.72f)));
 }
 
@@ -2737,7 +2780,7 @@ fn pv_main() {
     var local_33: f32;
     var localFade: f32;
     var local_34: f32;
-    var remote: f32;
+    var remote_1: f32;
     var mist: f32;
 
     let _e138 = terrainColor;
@@ -3483,9 +3526,9 @@ fn pv_main() {
                 local_34 = (0.77f * smoothstep(610f, 3700f, _e1619));
             }
             let _e1623 = local_34;
-            remote = _e1623;
+            remote_1 = _e1623;
             let _e1625 = localFade;
-            let _e1627 = remote;
+            let _e1627 = remote_1;
             let _e1629 = grDay;
             let _e1634 = grWeather;
             localFade = (_e1625 * (1f - ((_e1627 * (1f - _e1629)) * (1f - (0.73f * _e1634.y)))));

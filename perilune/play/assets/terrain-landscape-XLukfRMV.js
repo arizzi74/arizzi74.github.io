@@ -727,6 +727,7 @@ fn pv_main() {
     var range: f32;
     var highlights: vec3<f32> = vec3(0f);
     var facet: f32 = 0f;
+    var iceRough: f32 = 0.42f;
     var shell: vec3<f32>;
     var large: f32;
     var chip: f32;
@@ -736,6 +737,25 @@ fn pv_main() {
     var bedding: f32;
     var band: f32;
     var bright: f32;
+    var grain: f32;
+    var frost: f32;
+    var plane: f32;
+    var stratum: f32;
+    var cleave: vec2<f32>;
+    var dust: vec2<f32>;
+    var fine: f32;
+    var lines: f32;
+    var folds: f32;
+    var slip: f32;
+    var gap: f32;
+    var aa: f32;
+    var reveal: f32;
+    var split: f32;
+    var lip: f32;
+    var tint: vec3<f32>;
+    var grit: f32;
+    var flakes: f32;
+    var rim: f32;
     var through: vec3<f32>;
     var path: vec2<f32>;
     var adv: vec2<f32>;
@@ -760,14 +780,14 @@ fn pv_main() {
     var level: f32;
     var band_1: f32;
     var local_1: vec3<f32>;
-    var dust: vec3<f32>;
+    var dust_1: vec3<f32>;
     var local_2: vec3<f32>;
     var layers: vec3<f32>;
     var units: vec2<f32>;
     var pane: vec2<f32>;
     var width: vec2<f32>;
     var blur: f32;
-    var lines: vec2<f32>;
+    var lines_1: vec2<f32>;
     var wall: f32;
     var glass: f32;
     var seed: vec2<f32>;
@@ -780,7 +800,7 @@ fn pv_main() {
     var seam: f32;
     var leaves: vec2<f32>;
     var leaf: f32;
-    var fine: f32;
+    var fine_1: f32;
     var spray: f32;
     var opacity: f32;
     var blade: f32;
@@ -793,7 +813,7 @@ fn pv_main() {
     var bend: f32;
     var band_2: f32;
     var mask: f32;
-    var rim: f32;
+    var rim_1: f32;
     var roughnessFactor: f32;
     var normal: vec3<f32>;
     var local_4: f32;
@@ -827,468 +847,571 @@ fn pv_main() {
     if ((_e139 < 0.995f) && (fract((52.982f * fract(dot(_e143.xy, vec2<f32>(0.06711056f, 0.00583715f))))) > _e152)) {
         discard;
     }
-    let _e160 = type_48;
-    let _e163 = type_48;
-    let _e167 = type_48;
-    let _e171 = type_48;
-    if ((((_e160 < 1.5f) || (_e163 == 10f)) || (_e167 == 6f)) || (_e171 == 11f)) {
+    let _e162 = type_48;
+    let _e165 = type_48;
+    let _e169 = type_48;
+    let _e173 = type_48;
+    if ((((_e162 < 1.5f) || (_e165 == 10f)) || (_e169 == 6f)) || (_e173 == 11f)) {
         {
-            let _e175 = p_4;
-            let _e183 = textureSample(pv_grStone_texture, pv_grStone_sampler, ((_e175 / vec2(11f)) + vec2<f32>(0.17f, 0.61f)));
-            shell = _e183.xyz;
-            let _e186 = p_4;
-            let _e189 = surfaceSample((_e186 * 0.23f));
-            large = _e189;
-            let _e191 = p_4;
-            let _e194 = large;
-            let _e199 = surfaceSample(((_e191 * 1.52f) + vec2((_e194 * 0.49f))));
-            chip = _e199;
-            let _e202 = chip;
-            let _e205 = large;
-            fracture = abs((((0.69f * _e202) + (0.31f * _e205)) - 0.52f));
-            let _e215 = fracture;
-            let _e216 = fwidth(_e215);
-            let _e219 = fracture;
-            edge = smoothstep(0.001f, (0.036f + min(0.31f, _e216)), _e219);
-            let _e225 = fracture;
-            let _e226 = fwidth(_e225);
-            let _e230 = edge;
-            veins = (1f - ((0.037f / (0.037f + _e226)) * (1f - _e230)));
-            let _e235 = vPlace_1;
-            let _e240 = large;
-            let _e243 = chip;
-            let _e247 = shell;
-            bedding = ((((_e235.y * 15.3f) + (2.56f * _e240)) + (_e243 * 1.31f)) + _e247.y);
-            let _e251 = bedding;
-            let _e256 = bedding;
-            let _e257 = fwidth(_e256);
-            band = (sin(_e251) * (1f - smoothstep(0.75f, 4.76f, _e257)));
-            let _e263 = shell;
-            let _e268 = chip;
-            bright = clamp(((0.24f + (_e263.z * 1.88f)) + (_e268 * 0.35f)), 0.43f, 1.71f);
-            let _e276 = type_48;
-            if (_e276 == 1f) {
+            let _e177 = p_4;
+            let _e185 = textureSample(pv_grStone_texture, pv_grStone_sampler, ((_e177 / vec2(11f)) + vec2<f32>(0.17f, 0.61f)));
+            shell = _e185.xyz;
+            let _e188 = p_4;
+            let _e191 = surfaceSample((_e188 * 0.23f));
+            large = _e191;
+            let _e193 = p_4;
+            let _e196 = large;
+            let _e201 = surfaceSample(((_e193 * 1.52f) + vec2((_e196 * 0.49f))));
+            chip = _e201;
+            let _e204 = chip;
+            let _e207 = large;
+            fracture = abs((((0.69f * _e204) + (0.31f * _e207)) - 0.52f));
+            let _e217 = fracture;
+            let _e218 = fwidth(_e217);
+            let _e221 = fracture;
+            edge = smoothstep(0.001f, (0.036f + min(0.31f, _e218)), _e221);
+            let _e227 = fracture;
+            let _e228 = fwidth(_e227);
+            let _e232 = edge;
+            veins = (1f - ((0.037f / (0.037f + _e228)) * (1f - _e232)));
+            let _e237 = vPlace_1;
+            let _e242 = large;
+            let _e245 = chip;
+            let _e249 = shell;
+            bedding = ((((_e237.y * 15.3f) + (2.56f * _e242)) + (_e245 * 1.31f)) + _e249.y);
+            let _e253 = bedding;
+            let _e258 = bedding;
+            let _e259 = fwidth(_e258);
+            band = (sin(_e253) * (1f - smoothstep(0.75f, 4.76f, _e259)));
+            let _e265 = shell;
+            let _e270 = chip;
+            bright = clamp(((0.24f + (_e265.z * 1.88f)) + (_e270 * 0.35f)), 0.43f, 1.71f);
+            let _e278 = type_48;
+            let _e281 = vTags_1;
+            if ((_e278 == 1f) && (_e281.x > 1.125f)) {
                 {
-                    let _e285 = large;
-                    through = (vec3<f32>(0.037f, 0.129f, 0.19f) * (0.64f + (0.55f * _e285)));
-                    let _e290 = diffuseColor;
-                    let _e292 = diffuseColor;
-                    let _e300 = veins;
-                    let _e304 = bright;
-                    let _e309 = band;
-                    let _e313 = (_e292.xyz * (mix(vec3<f32>(0.51f, 0.68f, 0.84f), vec3(1f), vec3(_e300)) * ((0.48f + (_e304 * 0.43f)) + (0.079f * _e309))));
-                    diffuseColor.x = _e313.x;
-                    diffuseColor.y = _e313.y;
-                    diffuseColor.z = _e313.z;
-                    let _e320 = through;
-                    let _e322 = grDay;
-                    let _e329 = edge;
-                    highlights = ((_e320 * (0.29f + (_e322 * 0.42f))) * (0.55f + (0.45f * _e329)));
-                    facet = 0.19f;
+                    let _e286 = p_4;
+                    let _e289 = chip;
+                    let _e294 = surfaceSample(((_e286 * 8.9f) + vec2((_e289 * 0.26f))));
+                    grain = _e294;
+                    let _e299 = vGrade_1;
+                    let _e303 = large;
+                    let _e307 = chip;
+                    let _e311 = grain;
+                    frost = smoothstep(0.22f, 0.91f, (((((0.72f * abs(_e299)) + (0.53f * _e303)) + (0.42f * _e307)) + (0.26f * _e311)) - 0.32f));
+                    let _e318 = vPlace_1;
+                    plane = dot(_e318, vec3<f32>(-0.14f, 1f, 0.207f));
+                    let _e326 = plane;
+                    let _e328 = large;
+                    let _e332 = chip;
+                    let _e336 = grain;
+                    stratum = (((_e326 + (0.52f * _e328)) + (0.19f * _e332)) + (0.026f * _e336));
+                    let _e340 = vPlace_1;
+                    let _e346 = grain;
+                    let _e348 = stratum;
+                    cleave = vec2<f32>((dot(_e340.xz, vec2<f32>(1.37f, 2.4f)) + _e346), (_e348 * 14.3f));
+                    let _e353 = cleave;
+                    let _e355 = chip;
+                    let _e362 = textureSample(pv_grNoise_texture, pv_grNoise_sampler, ((_e353 + vec2((0.39f * _e355))) / vec2(256f)));
+                    dust = _e362.xy;
+                    let _e365 = stratum;
+                    let _e369 = chip;
+                    fine = ((_e365 * 41.7f) + (2.3f * _e369));
+                    let _e373 = fine;
+                    let _e378 = fine;
+                    let _e379 = fwidth(_e378);
+                    lines = (sin(_e373) * (1f - smoothstep(0.74f, 4.2f, _e379)));
+                    let _e384 = stratum;
+                    let _e387 = large;
+                    let _e392 = grain;
+                    let _e399 = stratum;
+                    let _e400 = fwidth(_e399);
+                    folds = (sin((((_e384 * 8.29f) + (_e387 * 5.4f)) + (1.63f * _e392))) * (1f - smoothstep(0.06f, 0.22f, _e400)));
+                    let _e405 = vPlace_1;
+                    let _e413 = large;
+                    let _e417 = chip;
+                    let _e421 = grain;
+                    slip = (((dot(_e405, vec3<f32>(0.69f, 0.24f, -0.56f)) + (0.42f * _e413)) + (0.15f * _e417)) + (0.031f * _e421));
+                    let _e425 = slip;
+                    gap = (fract(_e425) - 0.5f);
+                    let _e431 = slip;
+                    let _e432 = fwidth(_e431);
+                    aa = min(0.33f, _e432);
+                    let _e438 = chip;
+                    let _e441 = large;
+                    let _e447 = aa;
+                    reveal = (smoothstep(0.26f, 0.64f, ((0.65f * _e438) + (0.35f * _e441))) * (0.034f / (0.034f + _e447)));
+                    let _e455 = aa;
+                    let _e457 = gap;
+                    let _e461 = reveal;
+                    split = ((1f - smoothstep(0.003f, (0.017f + _e455), abs(_e457))) * _e461);
+                    let _e467 = aa;
+                    let _e469 = gap;
+                    let _e475 = reveal;
+                    lip = ((1f - smoothstep(0.004f, (0.023f + _e467), abs((_e469 - 0.032f)))) * _e475);
+                    let _e486 = frost;
+                    tint = mix(vec3<f32>(0.82f, 0.92f, 1f), vec3<f32>(1.13f, 1.08f, 1.03f), vec3(_e486));
+                    let _e491 = grain;
+                    let _e496 = dust;
+                    let _e503 = shell;
+                    let _e510 = chip;
+                    grit = ((((0.52f * (_e491 - 0.5f)) + (0.43f * (_e496.x - 0.5f))) + (0.29f * (_e503.z - 0.31f))) + (0.23f * (_e510 - 0.5f)));
+                    let _e518 = dust;
+                    let _e523 = frost;
+                    flakes = (smoothstep(0.6f, 0.9f, _e518.y) * (0.29f + (0.45f * _e523)));
+                    let _e528 = diffuseColor;
+                    let _e530 = diffuseColor;
+                    let _e532 = tint;
+                    let _e535 = grit;
+                    let _e537 = flakes;
+                    let _e540 = folds;
+                    let _e544 = lines;
+                    let _e548 = lip;
+                    let _e552 = split;
+                    let _e557 = (_e530.xyz * (_e532 * max(0.14f, ((((((1.02f + _e535) + _e537) + (0.043f * _e540)) + (0.051f * _e544)) + (0.78f * _e548)) - (0.66f * _e552)))));
+                    diffuseColor.x = _e557.x;
+                    diffuseColor.y = _e557.y;
+                    diffuseColor.z = _e557.z;
+                    let _e565 = vNormal_1;
+                    let _e567 = vViewPosition_1;
+                    rim = (1f - clamp(abs(dot(normalize(_e565), normalize(_e567))), 0f, 1f));
+                    let _e582 = grDay;
+                    let _e588 = large;
+                    let _e591 = rim;
+                    let _e592 = rim;
+                    let _e598 = frost;
+                    highlights = (((vec3<f32>(0.019f, 0.046f, 0.069f) * (0.14f + (0.65f * _e582))) * ((0.48f + (0.48f * _e588)) + (_e591 * _e592))) * (1f - (0.73f * _e598)));
+                    let _e604 = frost;
+                    let _e608 = grain;
+                    iceRough = ((0.265f + (0.39f * _e604)) + (0.062f * _e608));
+                    let _e613 = frost;
+                    facet = (0.128f + (0.141f * _e613));
                 }
             } else {
-                let _e334 = type_48;
-                let _e337 = type_48;
-                if ((_e334 == 6f) || (_e337 == 11f)) {
+                let _e616 = type_48;
+                if (_e616 == 1f) {
                     {
-                        let _e341 = vTags_1;
-                        path = _e341.yz;
-                        let _e344 = path;
-                        let _e346 = path;
-                        let _e348 = grTime;
-                        adv = vec2<f32>(_e344.x, (_e346.y - (_e348 * 2.7f)));
-                        let _e354 = adv;
-                        let _e359 = surfaceSample((_e354 * vec2<f32>(4f, 0.27f)));
-                        lift = _e359;
-                        let _e361 = adv;
-                        let _e366 = lift;
-                        let _e371 = surfaceSample(((_e361 * vec2<f32>(11f, 0.94f)) + vec2((_e366 * 1.63f))));
-                        skin = _e371;
-                        let _e373 = adv;
-                        let _e378 = skin;
-                        let _e381 = surfaceSample(((_e373 * vec2<f32>(26f, 2.83f)) + vec2(_e378)));
-                        vents = _e381;
-                        let _e387 = skin;
-                        let _e390 = vents;
-                        fissure = (1f - smoothstep(0.005f, 0.116f, abs((((0.69f * _e387) + (0.31f * _e390)) - 0.5f))));
-                        let _e401 = lift;
-                        let _e405 = skin;
-                        molten = smoothstep(0.39f, 0.73f, ((_e401 * 0.67f) + (0.33f * _e405)));
-                        let _e412 = path;
-                        let _e415 = path;
-                        let _e419 = skin;
-                        channel = smoothstep(0.01f, 0.19f, (min(_e412.x, (1f - _e415.x)) + (_e419 * 0.15f)));
-                        let _e426 = fissure;
-                        let _e429 = molten;
-                        let _e434 = channel;
-                        intensity = clamp(((((0.61f * _e426) + (0.78f * _e429)) + 0.287f) * _e434), 0f, 1f);
-                        let _e440 = type_48;
-                        if (_e440 == 11f) {
-                            let _e445 = fissure;
-                            let _e449 = large;
-                            intensity = ((0.42f + (0.41f * _e445)) + (0.21f * _e449));
-                        }
-                        let _e452 = intensity;
-                        let _e455 = grWeather;
-                        intensity = (_e452 * (0.51f + (0.49f * _e455.w)));
-                        let _e460 = diffuseColor;
-                        let _e466 = bright;
-                        let _e467 = (vec3<f32>(0.023f, 0.011f, 0.007f) * _e466);
-                        diffuseColor.x = _e467.x;
-                        diffuseColor.y = _e467.y;
-                        diffuseColor.z = _e467.z;
-                        let _e482 = intensity;
-                        let _e485 = intensity;
-                        highlights = (mix(vec3<f32>(0.87f, 0.026f, 0.002f), vec3<f32>(5.41f, 0.94f, 0.037f), vec3(_e482)) * _e485);
-                        facet = 0.52f;
+                        let _e625 = large;
+                        through = (vec3<f32>(0.037f, 0.129f, 0.19f) * (0.64f + (0.55f * _e625)));
+                        let _e630 = diffuseColor;
+                        let _e632 = diffuseColor;
+                        let _e640 = veins;
+                        let _e644 = bright;
+                        let _e649 = band;
+                        let _e653 = (_e632.xyz * (mix(vec3<f32>(0.51f, 0.68f, 0.84f), vec3(1f), vec3(_e640)) * ((0.48f + (_e644 * 0.43f)) + (0.079f * _e649))));
+                        diffuseColor.x = _e653.x;
+                        diffuseColor.y = _e653.y;
+                        diffuseColor.z = _e653.z;
+                        let _e660 = through;
+                        let _e662 = grDay;
+                        let _e669 = edge;
+                        highlights = ((_e660 * (0.29f + (_e662 * 0.42f))) * (0.55f + (0.45f * _e669)));
+                        facet = 0.19f;
                     }
                 } else {
-                    {
-                        let _e488 = diffuseColor;
-                        let _e490 = diffuseColor;
-                        let _e492 = bright;
-                        let _e495 = large;
-                        let _e499 = band;
-                        let _e505 = veins;
-                        let _e509 = (_e490.xyz * ((_e492 * ((0.85f + (0.24f * _e495)) + (0.11f * _e499))) * (0.59f + (0.41f * _e505))));
-                        diffuseColor.x = _e509.x;
-                        diffuseColor.y = _e509.y;
-                        diffuseColor.z = _e509.z;
-                        let _e516 = type_48;
-                        if (_e516 == 10f) {
-                            let _e524 = veins;
-                            let _e530 = grWeather;
-                            highlights = ((vec3<f32>(0.31f, 0.018f, 0.002f) * pow((1f - _e524), 2f)) * (0.44f + _e530.w));
+                    let _e674 = type_48;
+                    let _e677 = type_48;
+                    if ((_e674 == 6f) || (_e677 == 11f)) {
+                        {
+                            let _e681 = vTags_1;
+                            path = _e681.yz;
+                            let _e684 = path;
+                            let _e686 = path;
+                            let _e688 = grTime;
+                            adv = vec2<f32>(_e684.x, (_e686.y - (_e688 * 2.7f)));
+                            let _e694 = adv;
+                            let _e699 = surfaceSample((_e694 * vec2<f32>(4f, 0.27f)));
+                            lift = _e699;
+                            let _e701 = adv;
+                            let _e706 = lift;
+                            let _e711 = surfaceSample(((_e701 * vec2<f32>(11f, 0.94f)) + vec2((_e706 * 1.63f))));
+                            skin = _e711;
+                            let _e713 = adv;
+                            let _e718 = skin;
+                            let _e721 = surfaceSample(((_e713 * vec2<f32>(26f, 2.83f)) + vec2(_e718)));
+                            vents = _e721;
+                            let _e727 = skin;
+                            let _e730 = vents;
+                            fissure = (1f - smoothstep(0.005f, 0.116f, abs((((0.69f * _e727) + (0.31f * _e730)) - 0.5f))));
+                            let _e741 = lift;
+                            let _e745 = skin;
+                            molten = smoothstep(0.39f, 0.73f, ((_e741 * 0.67f) + (0.33f * _e745)));
+                            let _e752 = path;
+                            let _e755 = path;
+                            let _e759 = skin;
+                            channel = smoothstep(0.01f, 0.19f, (min(_e752.x, (1f - _e755.x)) + (_e759 * 0.15f)));
+                            let _e766 = fissure;
+                            let _e769 = molten;
+                            let _e774 = channel;
+                            intensity = clamp(((((0.61f * _e766) + (0.78f * _e769)) + 0.287f) * _e774), 0f, 1f);
+                            let _e780 = type_48;
+                            if (_e780 == 11f) {
+                                let _e785 = fissure;
+                                let _e789 = large;
+                                intensity = ((0.42f + (0.41f * _e785)) + (0.21f * _e789));
+                            }
+                            let _e792 = intensity;
+                            let _e795 = grWeather;
+                            intensity = (_e792 * (0.51f + (0.49f * _e795.w)));
+                            let _e800 = diffuseColor;
+                            let _e806 = bright;
+                            let _e807 = (vec3<f32>(0.023f, 0.011f, 0.007f) * _e806);
+                            diffuseColor.x = _e807.x;
+                            diffuseColor.y = _e807.y;
+                            diffuseColor.z = _e807.z;
+                            let _e822 = intensity;
+                            let _e825 = intensity;
+                            highlights = (mix(vec3<f32>(0.87f, 0.026f, 0.002f), vec3<f32>(5.41f, 0.94f, 0.037f), vec3(_e822)) * _e825);
+                            facet = 0.52f;
                         }
-                        facet = 0.45f;
+                    } else {
+                        {
+                            let _e828 = diffuseColor;
+                            let _e830 = diffuseColor;
+                            let _e832 = bright;
+                            let _e835 = large;
+                            let _e839 = band;
+                            let _e845 = veins;
+                            let _e849 = (_e830.xyz * ((_e832 * ((0.85f + (0.24f * _e835)) + (0.11f * _e839))) * (0.59f + (0.41f * _e845))));
+                            diffuseColor.x = _e849.x;
+                            diffuseColor.y = _e849.y;
+                            diffuseColor.z = _e849.z;
+                            let _e856 = type_48;
+                            if (_e856 == 10f) {
+                                let _e864 = veins;
+                                let _e870 = grWeather;
+                                highlights = ((vec3<f32>(0.31f, 0.018f, 0.002f) * pow((1f - _e864), 2f)) * (0.44f + _e870.w));
+                            }
+                            facet = 0.45f;
+                        }
                     }
                 }
             }
         }
     } else {
-        let _e535 = type_48;
-        let _e538 = type_48;
-        if ((_e535 == 14f) || (_e538 == 15f)) {
+        let _e875 = type_48;
+        let _e878 = type_48;
+        if ((_e875 == 14f) || (_e878 == 15f)) {
             {
-                let _e542 = vGrade_1;
-                upright = abs(_e542);
-                let _e545 = vPlace_1;
-                let _e547 = vPlace_1;
-                slope = (_e545.xz + (_e547.y * vec2<f32>(0.73f, 0.52f)));
-                let _e555 = slope;
-                let _e558 = surfaceSample((_e555 * 0.011f));
-                cliff = _e558;
-                let _e560 = slope;
-                let _e563 = cliff;
-                let _e568 = surfaceSample(((_e560 * 0.046f) + vec2((_e563 * 0.162f))));
-                face = _e568;
-                let _e570 = slope;
-                let _e573 = surfaceSample((_e570 * 0.29f));
-                stones = _e573;
-                let _e576 = cliff;
-                let _e579 = face;
-                let _e583 = stones;
-                let _e587 = slope;
-                let _e590 = surfaceSample((_e587 * 1.72f));
-                rock = ((((0.25f * _e576) + (0.43f * _e579)) + (0.22f * _e583)) + (0.1f * _e590));
-                let _e594 = type_48;
-                if (_e594 == 14f) {
+                let _e882 = vGrade_1;
+                upright = abs(_e882);
+                let _e885 = vPlace_1;
+                let _e887 = vPlace_1;
+                slope = (_e885.xz + (_e887.y * vec2<f32>(0.73f, 0.52f)));
+                let _e895 = slope;
+                let _e898 = surfaceSample((_e895 * 0.011f));
+                cliff = _e898;
+                let _e900 = slope;
+                let _e903 = cliff;
+                let _e908 = surfaceSample(((_e900 * 0.046f) + vec2((_e903 * 0.162f))));
+                face = _e908;
+                let _e910 = slope;
+                let _e913 = surfaceSample((_e910 * 0.29f));
+                stones = _e913;
+                let _e916 = cliff;
+                let _e919 = face;
+                let _e923 = stones;
+                let _e927 = slope;
+                let _e930 = surfaceSample((_e927 * 1.72f));
+                rock = ((((0.25f * _e916) + (0.43f * _e919)) + (0.22f * _e923)) + (0.1f * _e930));
+                let _e934 = type_48;
+                if (_e934 == 14f) {
                     {
-                        let _e599 = vPlace_1;
-                        let _e601 = cliff;
-                        high = smoothstep(51f, 913f, (_e599.y + (_e601 * 116f)));
-                        let _e607 = upright;
-                        let _e610 = high;
-                        let _e615 = rock;
-                        retain = (((_e607 * 0.62f) + (_e610 * 0.29f)) + (0.89f * (_e615 - 0.49f)));
-                        let _e623 = retain;
-                        snow = smoothstep(0.518f, 0.79f, _e623);
-                        let _e636 = face;
-                        let _e640 = stones;
-                        blue = mix(vec3<f32>(0.326f, 0.509f, 0.641f), vec3<f32>(0.917f, 0.966f, 0.998f), vec3(((0.26f + (0.54f * _e636)) + (0.15f * _e640))));
-                        let _e654 = rock;
-                        granite = mix(vec3<f32>(0.042f, 0.046f, 0.057f), vec3<f32>(0.25f, 0.234f, 0.198f), vec3(_e654));
-                        let _e658 = diffuseColor;
-                        let _e660 = granite;
-                        let _e661 = blue;
-                        let _e662 = snow;
-                        let _e664 = mix(_e660, _e661, vec3(_e662));
-                        diffuseColor.x = _e664.x;
-                        diffuseColor.y = _e664.y;
-                        diffuseColor.z = _e664.z;
-                        let _e676 = snow;
-                        let _e679 = grDay;
-                        highlights = ((vec3<f32>(0.092f, 0.116f, 0.166f) * (0.31f + _e676)) * _e679);
+                        let _e939 = vPlace_1;
+                        let _e941 = cliff;
+                        high = smoothstep(51f, 913f, (_e939.y + (_e941 * 116f)));
+                        let _e947 = upright;
+                        let _e950 = high;
+                        let _e955 = rock;
+                        retain = (((_e947 * 0.62f) + (_e950 * 0.29f)) + (0.89f * (_e955 - 0.49f)));
+                        let _e963 = retain;
+                        snow = smoothstep(0.518f, 0.79f, _e963);
+                        let _e976 = face;
+                        let _e980 = stones;
+                        blue = mix(vec3<f32>(0.326f, 0.509f, 0.641f), vec3<f32>(0.917f, 0.966f, 0.998f), vec3(((0.26f + (0.54f * _e976)) + (0.15f * _e980))));
+                        let _e994 = rock;
+                        granite = mix(vec3<f32>(0.042f, 0.046f, 0.057f), vec3<f32>(0.25f, 0.234f, 0.198f), vec3(_e994));
+                        let _e998 = diffuseColor;
+                        let _e1000 = granite;
+                        let _e1001 = blue;
+                        let _e1002 = snow;
+                        let _e1004 = mix(_e1000, _e1001, vec3(_e1002));
+                        diffuseColor.x = _e1004.x;
+                        diffuseColor.y = _e1004.y;
+                        diffuseColor.z = _e1004.z;
+                        let _e1016 = snow;
+                        let _e1019 = grDay;
+                        highlights = ((vec3<f32>(0.092f, 0.116f, 0.166f) * (0.31f + _e1016)) * _e1019);
                     }
                 } else {
                     {
-                        let _e681 = vPlace_1;
-                        let _e684 = cliff;
-                        let _e688 = face;
-                        let _e691 = stones;
-                        level = (((_e681.y + (11f * _e684)) + (3.46f * _e688)) + _e691);
-                        let _e694 = level;
-                        let _e698 = level;
-                        let _e705 = level;
-                        band_1 = ((sin((_e694 * 0.128f)) + (sin((_e698 * 0.473f)) * 0.51f)) + (sin((_e705 * 0.019f)) * 0.32f));
-                        let _e713 = band_1;
-                        let _e717 = level;
-                        let _e718 = fwidth(_e717);
-                        band_1 = (_e713 * (1f - smoothstep(0.72f, 5.3f, _e718)));
-                        let _e722 = grTerrain;
-                        if (_e722 == 4f) {
+                        let _e1021 = vPlace_1;
+                        let _e1024 = cliff;
+                        let _e1028 = face;
+                        let _e1031 = stones;
+                        level = (((_e1021.y + (11f * _e1024)) + (3.46f * _e1028)) + _e1031);
+                        let _e1034 = level;
+                        let _e1038 = level;
+                        let _e1045 = level;
+                        band_1 = ((sin((_e1034 * 0.128f)) + (sin((_e1038 * 0.473f)) * 0.51f)) + (sin((_e1045 * 0.019f)) * 0.32f));
+                        let _e1053 = band_1;
+                        let _e1057 = level;
+                        let _e1058 = fwidth(_e1057);
+                        band_1 = (_e1053 * (1f - smoothstep(0.72f, 5.3f, _e1058)));
+                        let _e1062 = grTerrain;
+                        if (_e1062 == 4f) {
                             local_1 = vec3<f32>(0.216f, 0.088f, 0.048f);
                         } else {
                             local_1 = vec3<f32>(0.522f, 0.198f, 0.087f);
                         }
-                        let _e734 = local_1;
-                        dust = _e734;
-                        let _e736 = grTerrain;
-                        if (_e736 == 4f) {
+                        let _e1074 = local_1;
+                        dust_1 = _e1074;
+                        let _e1076 = grTerrain;
+                        if (_e1076 == 4f) {
                             local_2 = vec3<f32>(0.048f, 0.028f, 0.021f);
                         } else {
                             local_2 = vec3<f32>(0.166f, 0.044f, 0.012f);
                         }
-                        let _e748 = local_2;
-                        layers = _e748;
-                        let _e750 = diffuseColor;
-                        let _e752 = layers;
-                        let _e753 = dust;
-                        let _e757 = rock;
-                        let _e760 = upright;
-                        let _e764 = band_1;
-                        let _e769 = mix(_e752, _e753, vec3(smoothstep(0.22f, 0.91f, (((0.86f * _e757) + (0.34f * _e760)) + (0.12f * _e764)))));
-                        diffuseColor.x = _e769.x;
-                        diffuseColor.y = _e769.y;
-                        diffuseColor.z = _e769.z;
-                        let _e776 = diffuseColor;
-                        let _e778 = diffuseColor;
-                        let _e782 = rock;
-                        let _e786 = band_1;
-                        let _e789 = (_e778.xyz * ((0.43f + (0.75f * _e782)) + (0.096f * _e786)));
-                        diffuseColor.x = _e789.x;
-                        diffuseColor.y = _e789.y;
-                        diffuseColor.z = _e789.z;
+                        let _e1088 = local_2;
+                        layers = _e1088;
+                        let _e1090 = diffuseColor;
+                        let _e1092 = layers;
+                        let _e1093 = dust_1;
+                        let _e1097 = rock;
+                        let _e1100 = upright;
+                        let _e1104 = band_1;
+                        let _e1109 = mix(_e1092, _e1093, vec3(smoothstep(0.22f, 0.91f, (((0.86f * _e1097) + (0.34f * _e1100)) + (0.12f * _e1104)))));
+                        diffuseColor.x = _e1109.x;
+                        diffuseColor.y = _e1109.y;
+                        diffuseColor.z = _e1109.z;
+                        let _e1116 = diffuseColor;
+                        let _e1118 = diffuseColor;
+                        let _e1122 = rock;
+                        let _e1126 = band_1;
+                        let _e1129 = (_e1118.xyz * ((0.43f + (0.75f * _e1122)) + (0.096f * _e1126)));
+                        diffuseColor.x = _e1129.x;
+                        diffuseColor.y = _e1129.y;
+                        diffuseColor.z = _e1129.z;
                     }
                 }
                 facet = 0.27f;
             }
         } else {
-            let _e797 = type_48;
-            if (_e797 == 3f) {
+            let _e1137 = type_48;
+            if (_e1137 == 3f) {
                 {
-                    let _e800 = vTags_1;
-                    units = (_e800.yz / vec2<f32>(2.15f, 3.46f));
-                    let _e807 = units;
-                    pane = fract(_e807);
-                    let _e810 = units;
-                    let _e811 = fwidth(_e810);
-                    width = clamp(_e811, vec2(0.014f), vec2(1f));
-                    let _e820 = units;
-                    let _e821 = fwidth(_e820);
-                    blur = smoothstep(0.25f, 1.63f, length(_e821));
-                    let _e829 = width;
-                    let _e836 = width;
-                    let _e840 = pane;
-                    lines = smoothstep((vec2<f32>(0.064f, 0.12f) - (0.41f * _e829)), (vec2<f32>(0.068f, 0.123f) + (0.57f * _e836)), (vec2(0.5f) - abs((_e840 - vec2(0.5f)))));
-                    let _e852 = vGrade_1;
-                    wall = (1f - smoothstep(0.75f, 0.96f, abs(_e852)));
-                    let _e857 = lines;
-                    let _e859 = lines;
-                    let _e863 = blur;
-                    let _e865 = wall;
-                    glass = (mix((_e857.x * _e859.y), 0.586f, _e863) * _e865);
-                    let _e868 = vPlace_1;
-                    let _e870 = vPlace_1;
-                    seed = (floor((vec2<f32>(_e868.x, _e870.z) * 0.011f)) * 29f);
-                    let _e879 = units;
-                    let _e881 = seed;
-                    slot = (floor(_e879) + _e881);
-                    let _e884 = slot;
-                    let _e895 = textureSampleLevel(pv_grNoise_texture, pv_grNoise_sampler, ((floor((_e884 * 0.23f)) + vec2(0.5f)) / vec2(256f)), 0f);
-                    zone = _e895.xy;
-                    let _e898 = slot;
-                    let _e906 = textureSampleLevel(pv_grNoise_texture, pv_grNoise_sampler, ((_e898 + vec2(0.5f)) / vec2(256f)), 0f);
-                    power = _e906.xy;
-                    let _e911 = power;
-                    let _e914 = zone;
-                    room = smoothstep(0.689f, 0.77f, (_e911.x + (0.23f * (_e914.x - 0.59f))));
-                    let _e922 = room;
-                    let _e925 = zone;
-                    let _e929 = blur;
-                    room = mix(_e922, (0.061f + (0.23f * _e925.x)), _e929);
-                    let _e931 = diffuseColor;
-                    let _e933 = diffuseColor;
-                    let _e939 = glass;
-                    let _e943 = mix(_e933.xyz, vec3<f32>(0.022f, 0.055f, 0.086f), vec3((_e939 * 0.85f)));
-                    diffuseColor.x = _e943.x;
-                    diffuseColor.y = _e943.y;
-                    diffuseColor.z = _e943.z;
-                    let _e958 = grDay;
-                    let _e961 = glass;
-                    highlights = ((vec3<f32>(0.007f, 0.018f, 0.036f) + (vec3<f32>(0.049f, 0.064f, 0.086f) * _e958)) * _e961);
-                    let _e963 = highlights;
-                    let _e973 = zone;
-                    let _e978 = room;
-                    let _e980 = glass;
-                    let _e983 = grDay;
-                    let _e988 = power;
-                    highlights = (_e963 + ((((mix(vec3<f32>(0.93f, 0.46f, 0.165f), vec3<f32>(0.49f, 0.65f, 0.85f), vec3(step(0.74f, _e973.y))) * _e978) * _e980) * (1f - _e983)) * (0.79f + (0.6f * _e988.y))));
-                    let _e994 = grTerrain;
-                    if (_e994 == 3f) {
+                    let _e1140 = vTags_1;
+                    units = (_e1140.yz / vec2<f32>(2.15f, 3.46f));
+                    let _e1147 = units;
+                    pane = fract(_e1147);
+                    let _e1150 = units;
+                    let _e1151 = fwidth(_e1150);
+                    width = clamp(_e1151, vec2(0.014f), vec2(1f));
+                    let _e1160 = units;
+                    let _e1161 = fwidth(_e1160);
+                    blur = smoothstep(0.25f, 1.63f, length(_e1161));
+                    let _e1169 = width;
+                    let _e1176 = width;
+                    let _e1180 = pane;
+                    lines_1 = smoothstep((vec2<f32>(0.064f, 0.12f) - (0.41f * _e1169)), (vec2<f32>(0.068f, 0.123f) + (0.57f * _e1176)), (vec2(0.5f) - abs((_e1180 - vec2(0.5f)))));
+                    let _e1192 = vGrade_1;
+                    wall = (1f - smoothstep(0.75f, 0.96f, abs(_e1192)));
+                    let _e1197 = lines_1;
+                    let _e1199 = lines_1;
+                    let _e1203 = blur;
+                    let _e1205 = wall;
+                    glass = (mix((_e1197.x * _e1199.y), 0.586f, _e1203) * _e1205);
+                    let _e1208 = vPlace_1;
+                    let _e1210 = vPlace_1;
+                    seed = (floor((vec2<f32>(_e1208.x, _e1210.z) * 0.011f)) * 29f);
+                    let _e1219 = units;
+                    let _e1221 = seed;
+                    slot = (floor(_e1219) + _e1221);
+                    let _e1224 = slot;
+                    let _e1235 = textureSampleLevel(pv_grNoise_texture, pv_grNoise_sampler, ((floor((_e1224 * 0.23f)) + vec2(0.5f)) / vec2(256f)), 0f);
+                    zone = _e1235.xy;
+                    let _e1238 = slot;
+                    let _e1246 = textureSampleLevel(pv_grNoise_texture, pv_grNoise_sampler, ((_e1238 + vec2(0.5f)) / vec2(256f)), 0f);
+                    power = _e1246.xy;
+                    let _e1251 = power;
+                    let _e1254 = zone;
+                    room = smoothstep(0.689f, 0.77f, (_e1251.x + (0.23f * (_e1254.x - 0.59f))));
+                    let _e1262 = room;
+                    let _e1265 = zone;
+                    let _e1269 = blur;
+                    room = mix(_e1262, (0.061f + (0.23f * _e1265.x)), _e1269);
+                    let _e1271 = diffuseColor;
+                    let _e1273 = diffuseColor;
+                    let _e1279 = glass;
+                    let _e1283 = mix(_e1273.xyz, vec3<f32>(0.022f, 0.055f, 0.086f), vec3((_e1279 * 0.85f)));
+                    diffuseColor.x = _e1283.x;
+                    diffuseColor.y = _e1283.y;
+                    diffuseColor.z = _e1283.z;
+                    let _e1298 = grDay;
+                    let _e1301 = glass;
+                    highlights = ((vec3<f32>(0.007f, 0.018f, 0.036f) + (vec3<f32>(0.049f, 0.064f, 0.086f) * _e1298)) * _e1301);
+                    let _e1303 = highlights;
+                    let _e1313 = zone;
+                    let _e1318 = room;
+                    let _e1320 = glass;
+                    let _e1323 = grDay;
+                    let _e1328 = power;
+                    highlights = (_e1303 + ((((mix(vec3<f32>(0.93f, 0.46f, 0.165f), vec3<f32>(0.49f, 0.65f, 0.85f), vec3(step(0.74f, _e1313.y))) * _e1318) * _e1320) * (1f - _e1323)) * (0.79f + (0.6f * _e1328.y))));
+                    let _e1334 = grTerrain;
+                    if (_e1334 == 3f) {
                         {
-                            let _e998 = vNormal_1;
-                            let _e1000 = vViewPosition_1;
-                            gleam = pow((1f - abs(dot(normalize(_e998), normalize(_e1000)))), 3f);
-                            let _e1008 = highlights;
-                            let _e1017 = gleam;
-                            let _e1020 = glass;
-                            highlights = (_e1008 + (mix(vec3<f32>(0.002f, 0.011f, 0.036f), vec3<f32>(0.11f, 0.065f, 0.09f), vec3(_e1017)) * _e1020));
-                            let _e1023 = diffuseColor;
-                            let _e1025 = diffuseColor;
-                            let _e1029 = gleam;
-                            let _e1032 = (_e1025.xyz * (0.24f + (0.29f * _e1029)));
-                            diffuseColor.x = _e1032.x;
-                            diffuseColor.y = _e1032.y;
-                            diffuseColor.z = _e1032.z;
+                            let _e1338 = vNormal_1;
+                            let _e1340 = vViewPosition_1;
+                            gleam = pow((1f - abs(dot(normalize(_e1338), normalize(_e1340)))), 3f);
+                            let _e1348 = highlights;
+                            let _e1357 = gleam;
+                            let _e1360 = glass;
+                            highlights = (_e1348 + (mix(vec3<f32>(0.002f, 0.011f, 0.036f), vec3<f32>(0.11f, 0.065f, 0.09f), vec3(_e1357)) * _e1360));
+                            let _e1363 = diffuseColor;
+                            let _e1365 = diffuseColor;
+                            let _e1369 = gleam;
+                            let _e1372 = (_e1365.xyz * (0.24f + (0.29f * _e1369)));
+                            diffuseColor.x = _e1372.x;
+                            diffuseColor.y = _e1372.y;
+                            diffuseColor.z = _e1372.z;
                         }
                     }
                 }
             } else {
-                let _e1039 = type_48;
-                if (_e1039 == 4f) {
+                let _e1379 = type_48;
+                if (_e1379 == 4f) {
                     {
-                        let _e1042 = diffuseColor;
-                        let _e1046 = grTime;
-                        let _e1049 = vPlace_1;
-                        highlights = (_e1042.xyz * (2.5f + (0.45f * sin(((_e1046 * 3.1f) + _e1049.z)))));
+                        let _e1382 = diffuseColor;
+                        let _e1386 = grTime;
+                        let _e1389 = vPlace_1;
+                        highlights = (_e1382.xyz * (2.5f + (0.45f * sin(((_e1386 * 3.1f) + _e1389.z)))));
                     }
                 } else {
-                    let _e1056 = type_48;
-                    if (_e1056 == 5f) {
+                    let _e1396 = type_48;
+                    if (_e1396 == 5f) {
                         {
-                            let _e1059 = vTags_1;
-                            grid = abs((fract((_e1059.yz * vec2<f32>(5f, 3f))) - vec2(0.5f)));
-                            let _e1073 = grid;
-                            let _e1075 = grid;
-                            seam = smoothstep(0.426f, 0.5f, max(_e1073.x, _e1075.y));
-                            let _e1080 = diffuseColor;
-                            let _e1082 = diffuseColor;
-                            let _e1085 = seam;
-                            let _e1089 = (_e1082.xyz * (0.78f + (_e1085 * 2.45f)));
-                            diffuseColor.x = _e1089.x;
-                            diffuseColor.y = _e1089.y;
-                            diffuseColor.z = _e1089.z;
+                            let _e1399 = vTags_1;
+                            grid = abs((fract((_e1399.yz * vec2<f32>(5f, 3f))) - vec2(0.5f)));
+                            let _e1413 = grid;
+                            let _e1415 = grid;
+                            seam = smoothstep(0.426f, 0.5f, max(_e1413.x, _e1415.y));
+                            let _e1420 = diffuseColor;
+                            let _e1422 = diffuseColor;
+                            let _e1425 = seam;
+                            let _e1429 = (_e1422.xyz * (0.78f + (_e1425 * 2.45f)));
+                            diffuseColor.x = _e1429.x;
+                            diffuseColor.y = _e1429.y;
+                            diffuseColor.z = _e1429.z;
                         }
                     } else {
-                        let _e1096 = type_48;
-                        let _e1099 = type_48;
-                        if ((_e1096 == 7f) || (_e1099 == 13f)) {
+                        let _e1436 = type_48;
+                        let _e1439 = type_48;
+                        if ((_e1436 == 7f) || (_e1439 == 13f)) {
                             {
-                                let _e1103 = p_4;
-                                leaves = (_e1103 * 3.93f);
-                                let _e1107 = leaves;
-                                let _e1108 = vPlace_1;
-                                let _e1114 = surfaceSample((_e1107 + vec2((_e1108.y * 0.47f))));
-                                leaf = _e1114;
-                                let _e1116 = vPlace_1;
-                                let _e1120 = vPlace_1;
-                                let _e1126 = leaf;
-                                let _e1129 = surfaceSample((((_e1116.xy * 12.3f) + vec2((_e1120.z * 4.68f))) + vec2(_e1126)));
-                                fine = _e1129;
-                                let _e1131 = vPlace_1;
-                                let _e1135 = vPlace_1;
-                                let _e1141 = fine;
-                                let _e1144 = surfaceSample((((_e1131.zy * 7.7f) + vec2((_e1135.x * 5.36f))) + vec2(_e1141)));
-                                spray = _e1144;
-                                let _e1147 = leaf;
-                                let _e1150 = fine;
-                                let _e1154 = spray;
-                                opacity = (((0.36f * _e1147) + (0.35f * _e1150)) + (0.29f * _e1154));
-                                let _e1158 = vTags_1;
-                                blade = length(((_e1158.yz - vec2(0.5f)) * 2f));
-                                let _e1167 = vNormal_1;
-                                let _e1169 = vViewPosition_1;
-                                amount = abs(dot(normalize(_e1167), normalize(_e1169)));
-                                let _e1174 = type_48;
-                                if (_e1174 == 13f) {
-                                    let _e1179 = blade;
-                                    local_3 = (0.286f + (0.36f * pow(_e1179, 2f)));
+                                let _e1443 = p_4;
+                                leaves = (_e1443 * 3.93f);
+                                let _e1447 = leaves;
+                                let _e1448 = vPlace_1;
+                                let _e1454 = surfaceSample((_e1447 + vec2((_e1448.y * 0.47f))));
+                                leaf = _e1454;
+                                let _e1456 = vPlace_1;
+                                let _e1460 = vPlace_1;
+                                let _e1466 = leaf;
+                                let _e1469 = surfaceSample((((_e1456.xy * 12.3f) + vec2((_e1460.z * 4.68f))) + vec2(_e1466)));
+                                fine_1 = _e1469;
+                                let _e1471 = vPlace_1;
+                                let _e1475 = vPlace_1;
+                                let _e1481 = fine_1;
+                                let _e1484 = surfaceSample((((_e1471.zy * 7.7f) + vec2((_e1475.x * 5.36f))) + vec2(_e1481)));
+                                spray = _e1484;
+                                let _e1487 = leaf;
+                                let _e1490 = fine_1;
+                                let _e1494 = spray;
+                                opacity = (((0.36f * _e1487) + (0.35f * _e1490)) + (0.29f * _e1494));
+                                let _e1498 = vTags_1;
+                                blade = length(((_e1498.yz - vec2(0.5f)) * 2f));
+                                let _e1507 = vNormal_1;
+                                let _e1509 = vViewPosition_1;
+                                amount = abs(dot(normalize(_e1507), normalize(_e1509)));
+                                let _e1514 = type_48;
+                                if (_e1514 == 13f) {
+                                    let _e1519 = blade;
+                                    local_3 = (0.286f + (0.36f * pow(_e1519, 2f)));
                                 } else {
-                                    let _e1187 = amount;
-                                    local_3 = (0.21f + (0.32f * (1f - _e1187)));
+                                    let _e1527 = amount;
+                                    local_3 = (0.21f + (0.32f * (1f - _e1527)));
                                 }
-                                let _e1192 = local_3;
-                                cut = _e1192;
-                                let _e1194 = opacity;
-                                let _e1195 = cut;
-                                if (_e1194 < _e1195) {
+                                let _e1532 = local_3;
+                                cut = _e1532;
+                                let _e1534 = opacity;
+                                let _e1535 = cut;
+                                if (_e1534 < _e1535) {
                                     discard;
                                 }
-                                let _e1197 = diffuseColor;
-                                let _e1199 = diffuseColor;
-                                let _e1202 = leaf;
-                                let _e1207 = fine;
-                                let _e1209 = fine;
-                                let _e1212 = (_e1199.xyz * ((0.26f + (_e1202 * 0.68f)) + ((1.41f * _e1207) * _e1209)));
-                                diffuseColor.x = _e1212.x;
-                                diffuseColor.y = _e1212.y;
-                                diffuseColor.z = _e1212.z;
-                                let _e1219 = diffuseColor;
-                                let _e1226 = grDay;
-                                let _e1229 = fine;
-                                highlights = (((_e1219.xyz * vec3<f32>(0.21f, 0.26f, 0.06f)) * _e1226) * (0.41f + _e1229));
+                                let _e1537 = diffuseColor;
+                                let _e1539 = diffuseColor;
+                                let _e1542 = leaf;
+                                let _e1547 = fine_1;
+                                let _e1549 = fine_1;
+                                let _e1552 = (_e1539.xyz * ((0.26f + (_e1542 * 0.68f)) + ((1.41f * _e1547) * _e1549)));
+                                diffuseColor.x = _e1552.x;
+                                diffuseColor.y = _e1552.y;
+                                diffuseColor.z = _e1552.z;
+                                let _e1559 = diffuseColor;
+                                let _e1566 = grDay;
+                                let _e1569 = fine_1;
+                                highlights = (((_e1559.xyz * vec3<f32>(0.21f, 0.26f, 0.06f)) * _e1566) * (0.41f + _e1569));
                             }
                         } else {
-                            let _e1232 = type_48;
-                            if (_e1232 == 9f) {
+                            let _e1572 = type_48;
+                            if (_e1572 == 9f) {
                                 {
-                                    let _e1235 = raw;
-                                    let _e1240 = grTime;
-                                    let _e1245 = surfaceSample(((_e1235 * vec2<f32>(1.6f, 5.1f)) + vec2((_e1240 * 0.81f))));
-                                    wave = _e1245;
-                                    let _e1247 = raw;
-                                    let _e1252 = grTime;
-                                    let _e1257 = surfaceSample(((_e1247 * vec2<f32>(7.5f, 23.3f)) - vec2((_e1252 * 1.62f))));
-                                    ripple = _e1257;
-                                    let _e1262 = vObserver_1;
-                                    f = (0.031f + (0.91f * pow((1f - abs(normalize(_e1262).y)), 5f)));
-                                    let _e1276 = f;
-                                    let _e1278 = grDay;
-                                    let _e1281 = wave;
-                                    highlights = (((vec3<f32>(0.53f, 0.235f, 0.085f) * _e1276) * _e1278) * (0.75f + (_e1281 * 0.52f)));
-                                    let _e1286 = highlights;
-                                    let _e1294 = wave;
-                                    let _e1297 = ripple;
-                                    let _e1302 = grWeather;
-                                    highlights = (_e1286 + ((vec3<f32>(0.47f, 0.263f, 0.173f) * smoothstep(0.63f, 0.91f, ((0.63f * _e1294) + (0.37f * _e1297)))) * _e1302.x));
-                                    let _e1306 = grTerrain;
-                                    if (_e1306 == 3f) {
+                                    let _e1575 = raw;
+                                    let _e1580 = grTime;
+                                    let _e1585 = surfaceSample(((_e1575 * vec2<f32>(1.6f, 5.1f)) + vec2((_e1580 * 0.81f))));
+                                    wave = _e1585;
+                                    let _e1587 = raw;
+                                    let _e1592 = grTime;
+                                    let _e1597 = surfaceSample(((_e1587 * vec2<f32>(7.5f, 23.3f)) - vec2((_e1592 * 1.62f))));
+                                    ripple = _e1597;
+                                    let _e1602 = vObserver_1;
+                                    f = (0.031f + (0.91f * pow((1f - abs(normalize(_e1602).y)), 5f)));
+                                    let _e1616 = f;
+                                    let _e1618 = grDay;
+                                    let _e1621 = wave;
+                                    highlights = (((vec3<f32>(0.53f, 0.235f, 0.085f) * _e1616) * _e1618) * (0.75f + (_e1621 * 0.52f)));
+                                    let _e1626 = highlights;
+                                    let _e1634 = wave;
+                                    let _e1637 = ripple;
+                                    let _e1642 = grWeather;
+                                    highlights = (_e1626 + ((vec3<f32>(0.47f, 0.263f, 0.173f) * smoothstep(0.63f, 0.91f, ((0.63f * _e1634) + (0.37f * _e1637)))) * _e1642.x));
+                                    let _e1646 = grTerrain;
+                                    if (_e1646 == 3f) {
                                         {
-                                            let _e1309 = vPlace_1;
-                                            let _e1315 = grTime;
-                                            let _e1320 = surfaceSample(((_e1309.xz * vec2<f32>(0.047f, 0.16f)) + vec2((_e1315 * 0.11f))));
-                                            bend = _e1320;
-                                            let _e1322 = vPlace_1;
-                                            let _e1328 = bend;
-                                            let _e1333 = ripple;
-                                            let _e1338 = surfaceSample((((_e1322.xz * vec2<f32>(0.067f, 0.003f)) + vec2((_e1328 * 2.7f))) + vec2((_e1333 * 0.59f))));
-                                            band_2 = _e1338;
-                                            let _e1340 = vPlace_1;
-                                            let _e1346 = bend;
-                                            let _e1351 = surfaceSample((vec2<f32>((_e1340.x * 0.011f), 3f) + vec2((_e1346 * 0.18f))));
-                                            mask = _e1351;
-                                            let _e1356 = vPlace_1;
-                                            rim = (1f - smoothstep(0f, 139f, abs((_e1356.z + 560f))));
-                                            let _e1370 = bend;
-                                            highlights = (vec3<f32>(0.006f, 0.019f, 0.039f) * (0.51f + (0.75f * _e1370)));
-                                            let _e1374 = highlights;
-                                            let _e1384 = mask;
-                                            let _e1388 = band_2;
-                                            let _e1394 = wave;
-                                            let _e1400 = rim;
-                                            let _e1406 = mask;
-                                            highlights = (_e1374 + ((((mix(vec3<f32>(0.077f, 0.29f, 0.46f), vec3<f32>(0.84f, 0.24f, 0.059f), vec3(step(0.48f, _e1384))) * pow(_e1388, 4f)) * (0.46f + (0.76f * _e1394))) * (0.12f + (0.88f * _e1400))) * (0.26f + (0.74f * _e1406))));
+                                            let _e1649 = vPlace_1;
+                                            let _e1655 = grTime;
+                                            let _e1660 = surfaceSample(((_e1649.xz * vec2<f32>(0.047f, 0.16f)) + vec2((_e1655 * 0.11f))));
+                                            bend = _e1660;
+                                            let _e1662 = vPlace_1;
+                                            let _e1668 = bend;
+                                            let _e1673 = ripple;
+                                            let _e1678 = surfaceSample((((_e1662.xz * vec2<f32>(0.067f, 0.003f)) + vec2((_e1668 * 2.7f))) + vec2((_e1673 * 0.59f))));
+                                            band_2 = _e1678;
+                                            let _e1680 = vPlace_1;
+                                            let _e1686 = bend;
+                                            let _e1691 = surfaceSample((vec2<f32>((_e1680.x * 0.011f), 3f) + vec2((_e1686 * 0.18f))));
+                                            mask = _e1691;
+                                            let _e1696 = vPlace_1;
+                                            rim_1 = (1f - smoothstep(0f, 139f, abs((_e1696.z + 560f))));
+                                            let _e1710 = bend;
+                                            highlights = (vec3<f32>(0.006f, 0.019f, 0.039f) * (0.51f + (0.75f * _e1710)));
+                                            let _e1714 = highlights;
+                                            let _e1724 = mask;
+                                            let _e1728 = band_2;
+                                            let _e1734 = wave;
+                                            let _e1740 = rim_1;
+                                            let _e1746 = mask;
+                                            highlights = (_e1714 + ((((mix(vec3<f32>(0.077f, 0.29f, 0.46f), vec3<f32>(0.84f, 0.24f, 0.059f), vec3(step(0.48f, _e1724))) * pow(_e1728, 4f)) * (0.46f + (0.76f * _e1734))) * (0.12f + (0.88f * _e1740))) * (0.26f + (0.74f * _e1746))));
                                         }
                                     }
                                 }
@@ -1299,100 +1422,101 @@ fn pv_main() {
             }
         }
     }
-    let _e1411 = terrainProperties;
-    roughnessFactor = _e1411.x;
-    let _e1414 = type_48;
-    if (_e1414 == 1f) {
-        roughnessFactor = 0.42f;
+    let _e1751 = terrainProperties;
+    roughnessFactor = _e1751.x;
+    let _e1754 = type_48;
+    if (_e1754 == 1f) {
+        let _e1757 = iceRough;
+        roughnessFactor = _e1757;
     }
-    let _e1418 = type_48;
-    if (_e1418 == 2f) {
+    let _e1758 = type_48;
+    if (_e1758 == 2f) {
         roughnessFactor = 0.64f;
     }
-    let _e1422 = type_48;
-    let _e1425 = type_48;
-    let _e1429 = type_48;
-    if (((_e1422 == 3f) || (_e1425 == 5f)) || (_e1429 == 9f)) {
+    let _e1762 = type_48;
+    let _e1765 = type_48;
+    let _e1769 = type_48;
+    if (((_e1762 == 3f) || (_e1765 == 5f)) || (_e1769 == 9f)) {
         roughnessFactor = 0.161f;
     }
-    let _e1434 = vNormal_1;
-    normal = normalize(_e1434);
-    let _e1438 = normal;
-    let _e1439 = gl_FrontFacing_1;
-    if _e1439 {
+    let _e1774 = vNormal_1;
+    normal = normalize(_e1774);
+    let _e1778 = normal;
+    let _e1779 = gl_FrontFacing_1;
+    if _e1779 {
         local_4 = 1f;
     } else {
         local_4 = -1f;
     }
-    let _e1444 = local_4;
-    normal = (_e1438 * _e1444);
-    let _e1446 = facet;
-    if (_e1446 > 0f) {
+    let _e1784 = local_4;
+    normal = (_e1778 * _e1784);
+    let _e1786 = facet;
+    if (_e1786 > 0f) {
         {
-            let _e1449 = p_4;
-            let _e1457 = textureSample(pv_grStone_texture, pv_grStone_sampler, ((_e1449 / vec2(11f)) + vec2<f32>(0.17f, 0.61f)));
-            bevel = (_e1457.xy - vec2(0.5f));
-            let _e1463 = normal;
-            let _e1464 = bevel;
-            let _e1469 = facet;
-            normal = normalize((_e1463 + (vec3<f32>(_e1464.x, _e1464.y, 0f) * _e1469)));
+            let _e1789 = p_4;
+            let _e1797 = textureSample(pv_grStone_texture, pv_grStone_sampler, ((_e1789 / vec2(11f)) + vec2<f32>(0.17f, 0.61f)));
+            bevel = (_e1797.xy - vec2(0.5f));
+            let _e1803 = normal;
+            let _e1804 = bevel;
+            let _e1809 = facet;
+            normal = normalize((_e1803 + (vec3<f32>(_e1804.x, _e1804.y, 0f) * _e1809)));
         }
     }
-    let _e1476 = totalEmissiveRadiance;
-    let _e1477 = highlights;
-    totalEmissiveRadiance = (_e1476 + _e1477);
-    let _e1479 = normal;
-    let _e1480 = viewMatrix;
-    let _e1481 = inverseTransformDirection(_e1479, _e1480);
-    lightingNormal = _e1481;
-    let _e1483 = vViewPosition_1;
-    let _e1484 = viewMatrix;
-    let _e1485 = inverseTransformDirection(_e1483, _e1484);
-    toEye = _e1485;
-    let _e1487 = vNormal_1;
-    let _e1488 = dpdx(_e1487);
-    let _e1490 = vNormal_1;
-    let _e1491 = pv_dFdy_2(_e1490);
-    dxy = max(abs(_e1488), abs(_e1491));
-    let _e1496 = roughnessFactor;
-    let _e1498 = dxy;
-    let _e1500 = dxy;
-    let _e1502 = dxy;
-    roughnessFactor = clamp((max(0.0525f, _e1496) + max(_e1498.x, max(_e1500.y, _e1502.z))), 0.0525f, 1f);
-    let _e1510 = totalEmissiveRadiance;
-    let _e1511 = surfaceWorld_1;
-    let _e1512 = lightingNormal;
-    let _e1513 = toEye;
-    let _e1514 = diffuseColor;
-    let _e1516 = roughnessFactor;
-    let _e1517 = terrainProperties;
-    let _e1519 = terrainLighting(_e1511, _e1512, _e1513, _e1514.xyz, _e1516, _e1517.y);
-    outgoingLight = (_e1510 + _e1519);
-    let _e1522 = grFog;
-    let _e1526 = grDay;
-    let _e1530 = grFlash;
-    mist = (_e1522.xyz * ((0.136f + (0.864f * _e1526)) + (0.24f * _e1530)));
-    let _e1536 = range;
-    let _e1538 = grFog;
-    optical = (1f - exp((-(_e1536) * _e1538.w)));
-    let _e1544 = outgoingLight;
-    let _e1545 = mist;
-    let _e1546 = optical;
-    outgoingLight = mix(_e1544, _e1545, vec3(_e1546));
-    let _e1549 = outgoingLight;
-    let _e1550 = diffuseColor;
-    pv_fragColor = vec4<f32>(_e1549.x, _e1549.y, _e1549.z, _e1550.w);
-    let _e1556 = grKind;
-    if (_e1556 > 0.5f) {
-        let _e1559 = pv_fragColor;
-        let _e1561 = pv_fragColor;
-        let _e1563 = grHaze;
-        let _e1564 = optical;
-        let _e1565 = optical;
-        let _e1568 = mix(_e1561.xyz, _e1563, vec3((_e1564 * _e1565)));
-        pv_fragColor.x = _e1568.x;
-        pv_fragColor.y = _e1568.y;
-        pv_fragColor.z = _e1568.z;
+    let _e1816 = totalEmissiveRadiance;
+    let _e1817 = highlights;
+    totalEmissiveRadiance = (_e1816 + _e1817);
+    let _e1819 = normal;
+    let _e1820 = viewMatrix;
+    let _e1821 = inverseTransformDirection(_e1819, _e1820);
+    lightingNormal = _e1821;
+    let _e1823 = vViewPosition_1;
+    let _e1824 = viewMatrix;
+    let _e1825 = inverseTransformDirection(_e1823, _e1824);
+    toEye = _e1825;
+    let _e1827 = vNormal_1;
+    let _e1828 = dpdx(_e1827);
+    let _e1830 = vNormal_1;
+    let _e1831 = pv_dFdy_2(_e1830);
+    dxy = max(abs(_e1828), abs(_e1831));
+    let _e1836 = roughnessFactor;
+    let _e1838 = dxy;
+    let _e1840 = dxy;
+    let _e1842 = dxy;
+    roughnessFactor = clamp((max(0.0525f, _e1836) + max(_e1838.x, max(_e1840.y, _e1842.z))), 0.0525f, 1f);
+    let _e1850 = totalEmissiveRadiance;
+    let _e1851 = surfaceWorld_1;
+    let _e1852 = lightingNormal;
+    let _e1853 = toEye;
+    let _e1854 = diffuseColor;
+    let _e1856 = roughnessFactor;
+    let _e1857 = terrainProperties;
+    let _e1859 = terrainLighting(_e1851, _e1852, _e1853, _e1854.xyz, _e1856, _e1857.y);
+    outgoingLight = (_e1850 + _e1859);
+    let _e1862 = grFog;
+    let _e1866 = grDay;
+    let _e1870 = grFlash;
+    mist = (_e1862.xyz * ((0.136f + (0.864f * _e1866)) + (0.24f * _e1870)));
+    let _e1876 = range;
+    let _e1878 = grFog;
+    optical = (1f - exp((-(_e1876) * _e1878.w)));
+    let _e1884 = outgoingLight;
+    let _e1885 = mist;
+    let _e1886 = optical;
+    outgoingLight = mix(_e1884, _e1885, vec3(_e1886));
+    let _e1889 = outgoingLight;
+    let _e1890 = diffuseColor;
+    pv_fragColor = vec4<f32>(_e1889.x, _e1889.y, _e1889.z, _e1890.w);
+    let _e1896 = grKind;
+    if (_e1896 > 0.5f) {
+        let _e1899 = pv_fragColor;
+        let _e1901 = pv_fragColor;
+        let _e1903 = grHaze;
+        let _e1904 = optical;
+        let _e1905 = optical;
+        let _e1908 = mix(_e1901.xyz, _e1903, vec3((_e1904 * _e1905)));
+        pv_fragColor.x = _e1908.x;
+        pv_fragColor.y = _e1908.y;
+        pv_fragColor.z = _e1908.z;
         return;
     } else {
         return;

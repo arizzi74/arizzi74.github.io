@@ -1185,6 +1185,7 @@ uniform vec3 up;
 uniform vec3 axisX,axisY,axisZ;
 uniform vec3 sun,partner,pole;
 uniform vec3 tint,air,emission;
+uniform vec2 jovian; // enclosing mantle / ignition, apparent radius seen from a moon
 uniform float angle,angular,visibility,haze,second,occlusion;
 uniform float earth,gas,mapped,disc,star;
 const float pi=3.14159265359;
@@ -1212,7 +1213,10 @@ void main(){
  // sharp highlights already come from the separate directional light.
  float starProfile=1.-smoothstep(.76*rs,rs+.028,sep);
  sky+=emission*visibility*(starProfile*6.+.08*exp(-sep*6.))*(1.-occlusion);
- if(second>0.)sky+=vec3(.94,.63,.36)*second*3.*exp(-sq(length(n-partner)*27.));
+ if(second>0.&&jovian.x==0.){
+  float offset=max(0.,length(n-partner)-jovian.y);
+  sky+=vec3(.94,.63,.36)*second*3.*exp(-sq(offset*27.));
+ }
  if(disc>.0){
   float t=dot(n,pole);
   float core=length(n+up);
@@ -1234,10 +1238,19 @@ void main(){
   }
   float key=max(0.,dot(normal,sun)),fill=max(0.,dot(normal,partner))*second;
   float edge=smoothstep(.35,1.,1.+dot(n,normal));
-  vec3 reflected=surface*(.036+1.6*key+.52*fill);
+  vec3 fillTint=jovian.y>0.?vec3(1.,.616,.287):vec3(1.);
+  vec3 reflected=surface*(.036+1.6*key+.52*fill*fillTint);
   reflected=mix(reflected,air*vec3(.77,.85,1.)*(.04+1.15*key),earth*.8*edge);
   reflected=mix(reflected,tint*(.16+.42*visibility),gas*haze);
   if(star>.5)reflected=emission*(3.+max(0.,-dot(n,normal))*2.);
+  if(jovian.x>0.){
+   // Match the native probe's transition without reflecting the old gas
+   // bands or a separate pinpoint source inside the new photosphere.
+   float heat=max(0.,jovian.x-1.);
+   vec3 tinting=mix(vec3(1.,.128,.036),vec3(1.,.616,.287),heat);
+   reflected=mix(reflected,vec3(.014,.009,.009),min(1.,jovian.x));
+   reflected=mix(reflected,tinting*(3.+max(0.,-dot(n,normal))*2.),heat*heat);
+  }
   sky=mix(sky,reflected,cover);
  }
  gl_FragColor=vec4(sky,1.);
@@ -1430,6 +1443,652 @@ void main(){
   gl_Position=vec4(p,1.,1.);
 }
 `,S=`varying vec3 vRay;
+varying vec2 vScreen;
+uniform vec3 axisX;
+uniform vec3 axisY;
+uniform vec3 axisZ;
+uniform vec3 eye;
+uniform vec3 light;
+uniform mat3 moment;
+uniform float flatten;
+uniform float c;
+uniform float progress;
+uniform float novaAge;
+uniform float activity;
+uniform float opacityScale;
+uniform float exposure;
+uniform sampler2D randomMap;
+
+const float PI=3.14159265359;
+const float SHELL=1.006;
+float noiseField(vec3 point){
+ vec3 cell=floor(point),f=fract(point);
+ f=f*f*(3.-2.*f);
+ vec2 p=cell.xy+f.xy+vec2(37.,17.)*cell.z;
+ return mix(textureLod(randomMap,(p+.5)/256.,0.).x,
+            textureLod(randomMap,(p+vec2(37.5,17.5))/256.,0.).x,f.z);
+}
+float randomCell(vec2 id){
+ return textureLod(randomMap,(mod(id,256.)+.5)/256.,0.).x;
+}
+
+// Six landing sites. A corrugated wavefront advances along the cloud
+// bands, leaving small islands of uncovered cloud between the colonies.
+float arrivalAt(vec3 p,float detail){
+ float shear=.118*sin(p.y*8.-.48)+.037*cos(p.y*19.6);
+ p.xz=mat2(cos(shear),sin(shear),-sin(shear),cos(shear))*p.xz;
+ float age=.173+.546*length(p-vec3(-.821,.519,.24));
+ age=min(age,.331+.469*length(p-vec3(-.739,-.253,-.625)));
+ age=min(age,.361+.457*length(p-vec3(.11,.189,.976)));
+ age=min(age,.427+.454*length(p-vec3(.306,.934,-.187)));
+ age=min(age,.297+.511*length(p-vec3(.866,-.151,-.477)));
+ age=min(age,.476+.493*length(p-vec3(-.164,-.98,.114)));
+ vec3 wind=p*vec3(3.4,6.1,3.4);
+ float channel=noiseField(wind+vec3(8.7,1.3,9.1));
+ float ridges=noiseField(3.7*wind+2.35*channel);
+ float breakup=noiseField(13.9*wind+4.2*ridges);
+ age+=(.187*(channel-.5)+.118*(ridges-.5)+.071*(breakup-.5)*detail)
+       *smoothstep(.15,.43,age);
+ return clamp(age,.151,.861);
+}
+
+void main(){
+ vec3 ray=normalize(vRay);
+ vec3 dir=vec3(dot(ray,axisX),dot(ray,axisY)*flatten,dot(ray,axisZ));
+ float a=dot(dir,dir);
+ // The ray moment is carried from the planet renderer in double precision
+ // on distant views, avoiding cancellation when the disk is only pixels wide.
+ vec3 angular=c>1.?(moment*vec3(vScreen,1.))/length(vRay):cross(eye,dir);
+ float disc=SHELL*SHELL*a-dot(angular,angular);
+ float aa=max(.000001,fwidth(disc)*.6);
+ vec3 hit=(cross(dir,angular)-sqrt(max(0.,disc))*dir)/a;
+ vec3 n=hit/SHELL;
+ float footprint=max(length(dFdx(n)),length(dFdy(n)));
+ if(disc < -aa||dot(eye,dir)>=0.)discard;
+
+ vec3 normal=normalize(n*vec3(1.,flatten,1.));
+ float mu=sqrt(max(0.,disc)/a)/SHELL;
+ float rim=pow(clamp(1.-mu,0.,1.),3.);
+ float detail=1.-smoothstep(.009,.058,footprint);
+ float birth=arrivalAt(n,detail);
+ float age=progress-birth;
+ if(age<-.106)discard;
+
+ // Approximately equal-width meridian cells with wrapped IDs at the seam.
+ // A second lattice divides each parent into 16 individual monoliths.
+ float rows=146.;
+ float latitude=asin(clamp(n.y,-1.,1.))/PI+.5;
+ float longitude=atan(n.z,n.x)/(2.*PI)+.5;
+ float row=min(rows-.001,latitude*rows);
+ float band=floor(row);
+ float columns=max(4.,floor(4.62*rows*sin((band+.5)*PI/rows)+.5));
+ float u=longitude*columns+randomCell(vec2(band,41.));
+ vec2 cell=vec2(u,row);
+ vec2 index=vec2(mod(floor(u),columns),band);
+ float seed=randomCell(index);
+ float size=clamp(footprint*rows/PI,.0001,2.);
+ float resolved=1.-smoothstep(.16,.88,size);
+ vec2 uv=fract(cell)-.5;
+ vec2 border=.5-abs(uv);
+ float dist=min(border.x*.433,border.y);
+ float grow=age+.104*(seed-.5)*(.36+.64*resolved);
+ float edge=.004+.064*(1.-resolved);
+ float plate=smoothstep(-edge,edge,grow+min(.034,dist*.19)*resolved);
+ // The sub-pixel population converges to the mean of the same coverage
+ // function. This keeps distant orbital jumps free from moiré.
+ plate=mix(smoothstep(-.046,.044,age),plate,resolved);
+ plate=mix(plate,1.,smoothstep(.888,.94,progress));
+ float shade=smoothstep(-.098,.023,age)*.66;
+ float mask=plate+(1.-plate)*shade;
+ float limb=smoothstep(-aa,aa,disc);
+
+ float sunlight=dot(normal,light);
+ float day=smoothstep(-.13,.91,sunlight);
+ vec3 halfVector=light-vec3(dot(ray,axisX),dot(ray,axisY),dot(ray,axisZ));
+ float frost=pow(clamp(dot(normal,halfVector)/max(.0001,length(halfVector)),0.,1.),41.);
+ float metal=(.29+day*.71)*(.68+(seed-.5)*.8*resolved);
+ vec3 ice=vec3(.54,.691,.935);
+ vec3 bronze=vec3(1.,.802,.631);
+ vec3 ground=vec3(.005,.007,.012)+ice*metal*(.042+.113*rim);
+ ground+=bronze*(.066*frost+.014*day)*(.68+seed*resolved);
+ float bevel=1.-smoothstep(.0,.009+size*.81,dist);
+ ground+=mix(ice,bronze,day)*bevel*resolved*(.026+.047*day+.066*rim);
+ float fresh=smoothstep(-.012,.025,grow)*(1.-smoothstep(.024,.131,grow));
+ ground+=bronze*day*resolved*fresh*(.083*bevel+.179*pow(seed,7.));
+ vec2 fineBorder=.5-abs(fract(cell*4.)-.5);
+ float fineDist=min(fineBorder.x*.433,fineBorder.y);
+ float hairline=(1.-smoothstep(.0,.017+size*2.,fineDist))*(1.-smoothstep(.034,.12,size));
+ ground+=ice*hairline*(.019+.026*day);
+ ground+=ice*pow(rim,2.)*(.101+.25*day);
+
+ // Residual copper light threads between settled plates, then glows out
+ // from the seams before the first photospheric fractures break through.
+ float heat=smoothstep(.683,.966,progress);
+ float compression=smoothstep(0.,2.85,novaAge);
+ float stress=noiseField(n*6.28+3.1*noiseField(n*2.96));
+ float fissure=1.-smoothstep(.016,.194+.075*compression,abs(stress-.528));
+ float phase=progress*29.+novaAge*.57;
+ float pulse=1.+activity*.16*sin(phase+stress*24.);
+ float hot=heat*pulse*(.29+fissure*.71)*(.19+.81*seed);
+ float vein=mix(.046,bevel,resolved)+.093*hairline;
+ vec3 copper=vec3(1.,.465,.171);
+ ground+=copper*hot*(.42+.86*compression)*(vein+.068*fissure+.065*compression);
+ ground+=vec3(1.,.481,.215)*heat*pow(rim,1.45)*(.075+.31*compression);
+ vec3 color=ground*plate/max(.0001,mask);
+ gl_FragColor=vec4(color*exposure,limb*mask*opacityScale);
+}
+`,C=`attribute vec4 source;
+attribute vec4 course;
+attribute vec4 life;
+uniform vec3 axisX;
+uniform vec3 axisY;
+uniform vec3 axisZ;
+uniform vec3 eye;
+uniform vec3 light;
+uniform float flatten;
+uniform float progress;
+uniform float novaAge;
+uniform float opacityScale;
+uniform float shadowPass;
+
+centroid varying vec3 vLocal;
+centroid varying vec3 vFromEye;
+flat varying vec3 vSun;
+centroid varying vec3 vObserver;
+flat varying vec3 vNadir;
+flat varying vec4 vState;
+
+void main(){
+ float birth=life.x,arrival=life.y,height=life.z,seed=life.w;
+ float t=clamp((progress-birth)/(arrival-birth),0.,1.);
+ bool colony=source.w<0.;
+ // At ignition the settled slabs lift away from the mantle in a shock wave.
+ float shock=novaAge-(2.2+.67*seed);
+ float flare=smoothstep(0.,.21,shock)*(1.-smoothstep(.72,1.9,shock));
+ bool eject=flare>.001;
+ if((progress<birth||progress>=arrival)&&!eject){
+  gl_Position=vec4(0.,0.,2.,1.);return;
+ }
+ vec3 squash=vec3(1.,flatten,1.);
+ vec3 n,pathDir;
+ float r,yaw,roll;
+ float growth=birth<.001?1.:smoothstep(0.,.074,t);
+ float fade=1.-smoothstep(.74,1.,t);
+ if(colony){
+  // Doubling colony descending in a widening spiral. All coordinates here
+  // are in Jupiter's rotating frame, independent of cockpit and camera.
+  vec3 start=normalize(vec3(-.943,.315,-.108));
+  vec3 east=normalize(cross(start,vec3(0.,1.,0.)));
+  vec3 north=cross(east,start);
+  float clock=clamp(progress/.36,0.,1.);
+  vec2 parent=vec2(source.z,course.x);
+  float split=birth<.001?1.:smoothstep(0.,.048,progress-birth);
+  vec2 xy=mix(parent,source.xy,split);
+  float turn=clock*(1.3+2.7*clock);
+  xy=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*xy;
+  float drop=smoothstep(0.,1.,clock);
+  r=3.065-2.045*drop+(.058+.08*seed)*sin(3.141593*t);
+  float spread=mix(.56,.91,sin(3.141593*clock));
+  float x=-.174+.48*sin(clock*3.6)+spread*xy.x;
+  float y=.079+.195*clock+spread*xy.y;
+  n=normalize(start*r+east*x+north*y);
+  pathDir=normalize(cross(n,vec3(0.,1.,0.)));
+  yaw=.94-.81*sin(clock*3.9)+(seed-.5)*clock*2.7;
+  roll=-.29+clock*.86+(seed-.5)*clock*3.6;
+  height*=1.-.86*drop;
+ }else{
+  // Small phase offsets across one inclined stream give it a leading edge,
+  // a trailing braid and radial depth when seen edge-on.
+  float angle=source.w*t;
+  n=source.xyz*cos(angle)+course.xyz*sin(angle);
+  pathDir=course.xyz*cos(angle)-source.xyz*sin(angle);
+  r=1.008+course.w*pow(max(0.,1.-t),.78)+.084*sin(3.141593*t);
+  yaw=.31+sin(7.*t+seed*3.)*.86;
+  roll=1.+seed*1.14+.41*cos(t*4.5);
+ }
+ if(eject){
+  float distanceOut=shock*shock*(.29+seed*.38);
+  r=1.008+distanceOut;
+  height=(.005+.012*seed)*flare;
+  growth=fade=1.;
+  yaw+=shock*2.6;
+ }
+ height*=growth*fade;
+ if(height<.00012){gl_Position=vec4(0.,0.,2.,1.);return;}
+ vec3 center=n*r;
+ vec3 offset=center-eye;
+ vec3 closest=eye+offset*clamp(-dot(eye,offset)/max(.000001,dot(offset,offset)),0.,1.);
+ if(shadowPass<.5&&length(closest)<.998-.58*height){gl_Position=vec4(0.,0.,2.,1.);return;}
+ // axisZ is north cross axisX in the ephemeris. Build the matching handed
+ // frame here so all six outward faces retain their front winding.
+ vec3 front=normalize(n*squash);
+ vec3 east=normalize(pathDir/squash);
+ vec3 top=normalize(cross(east,front));
+ vec3 side=east*cos(roll)+top*sin(roll);
+ top=top*cos(roll)-east*sin(roll);
+ vec3 blade=side*cos(yaw)-front*sin(yaw);
+ front=front*cos(yaw)+side*sin(yaw);
+ float pitch=colony?.173+.38*sin(t*4.2):.28*sin(t*4.7+seed*3.);
+ vec3 tip=top*cos(pitch)-front*sin(pitch);
+ front=front*cos(pitch)+top*sin(pitch);
+ top=tip;
+ mat3 basis=mat3(blade,top,front);
+ mat3 inverseBasis=transpose(basis);
+ vec3 p=position*vec3(.212,.5,.047)*height;
+ vec3 delta=offset/squash+basis*p;
+ float shadowOpacity=1.;
+ if(shadowPass>.5){
+  // Intersect sunlight through each centre with the cloud spheroid. The
+  // small prism is then projected onto that point's local tangent plane.
+  vec3 sun=normalize(light*squash);
+  vec3 base=center-sun*dot(center,sun);
+  float d2=1.-dot(base,base);
+  if(d2<.014||dot(center,sun)<=0.){gl_Position=vec4(0.,0.,2.,1.);return;}
+  vec3 hit=base+sun*sqrt(d2);
+  float visible=dot(hit,normalize(eye-hit));
+  if(visible<=.02){gl_Position=vec4(0.,0.,2.,1.);return;}
+  vec3 corner=squash*(basis*p);
+  vec3 point=hit+(corner-sun*dot(corner,hit)/sqrt(d2));
+  delta=(point-eye)/squash;
+  shadowOpacity=smoothstep(.02,.23,visible)*smoothstep(.014,.22,d2);
+ }
+ vec3 world=axisX*delta.x+axisY*delta.y+axisZ*delta.z;
+ vec4 clip=projectionMatrix*viewMatrix*vec4(world,0.);
+ // The distant planetary pass has its own depth interval. This keeps
+ // overlapping slabs well separated even at the limb.
+ clip.z=.6*clip.w-.053*max(.025,length(eye)-1.4);
+ gl_Position=clip;
+ vLocal=position;
+ vFromEye=delta*squash;
+ vSun=inverseBasis*light;
+ vObserver=inverseBasis*(-delta);
+ vNadir=inverseBasis*normalize(-center/squash);
+ float sunAltitude=dot(normalize(n*squash),light);
+ float horizon=-sqrt(max(0.,1.-1./(r*r)));
+ float lit=smoothstep(horizon-.025,horizon+.027,sunAltitude);
+ vState=vec4(lit,seed,opacityScale*shadowOpacity*min(1.,height*380.),flare);
+}
+`,w=`uniform vec3 eye;
+uniform float activity;
+uniform float exposure;
+uniform float progress;
+uniform float shadowPass;
+uniform sampler2D randomMap;
+
+centroid varying vec3 vLocal;
+centroid varying vec3 vFromEye;
+flat varying vec3 vSun;
+centroid varying vec3 vObserver;
+flat varying vec3 vNadir;
+flat varying vec4 vState;
+
+void main(){
+ vec3 coord=abs(vLocal);
+ vec3 face=coord.x>coord.y&&coord.x>coord.z?vec3(1.,0.,0.):
+           coord.y>coord.z?vec3(0.,1.,0.):vec3(0.,0.,1.);
+ vec3 normal=sign(vLocal)*face;
+ vec3 pixels=max(fwidth(vLocal),vec3(.00001));
+ vec3 d=(1.-coord+face*64.)/pixels;
+ float edge=clamp(min(d.x,min(d.y,d.z)),0.,6.);
+ if(shadowPass>.5){
+  gl_FragColor=vec4(.02,.015,.025,vState.z*(.25+.17*smoothstep(0.,2.3,edge)));
+  return;
+ }
+ // Clip the actual silhouette at the planet's limb, not the instance centre.
+ float f=clamp(-dot(eye,vFromEye)/max(.000001,dot(vFromEye,vFromEye)),0.,1.);
+ vec3 closest=eye+f*vFromEye;
+ if(dot(closest,closest)<1.)discard;
+ if(vState.w>.0){
+  // Incandescent fragments are smaller than a pixel as the shock arrives.
+  // Their brightness is emissive, independent of sub-pixel face normals.
+  float incandescent=clamp(vState.w,0.,1.);
+  gl_FragColor=vec4(vec3(1.,.452,.138)*(.81+.24*vState.y+.23*activity)*exposure,
+                   vState.z*incandescent);
+  return;
+ }
+
+ vec3 viewDir=normalize(vObserver);
+ vec3 reflection=reflect(-viewDir,normal);
+ float seed=vState.y,lit=vState.x;
+ float facing=clamp(dot(viewDir,normal),0.,1.);
+ float sun=clamp(dot(vSun,normal),0.,1.)*lit;
+ float fresnel=pow(1.-facing,3.);
+ float ground=smoothstep(.29,.92,dot(reflection,vNadir));
+ float glint=clamp(dot(reflection,vSun),0.,1.);
+ vec3 ice=vec3(.57,.74,.96),amber=vec3(1.,.61,.305);
+ vec3 rock=vec3(.009,.013,.022)*(.67+.77*seed);
+ rock+=ice*(.014+.127*face.x+.067*face.y)*(.18+.82*sun);
+ rock+=ice*fresnel*(.033+.069*lit);
+ rock+=vec3(.91,.67,.51)*ground*(.011+.155*lit)*(.58+.42*fresnel);
+ rock+=vec3(1.,.88,.74)*lit*(.096*pow(glint,19.)+.52*pow(glint,245.));
+ // A soft reflected band moves across the polished exterior as each slab
+ // turns. The fine grain is locked to the prism and mip filtered.
+ float sheen=clamp(.42+.24*reflection.x+.25*reflection.y+.39*vLocal.y+.086*vLocal.x,0.,1.);
+ float grain=textureLod(randomMap,vec2(seed)+vLocal.xy*vec2(.125,.63),log2(max(1.,pixels.y*161.))).x-.5;
+ rock+=ice*(.093*sheen*sheen+.009*grain)*(.28+.72*lit);
+ rock+=amber*face.x*(.087+.089*sheen)*sun;
+ // The bevel is narrower than one pixel in distant streams. Integrate its
+ // highlight with the pixel footprint instead of flashing white at glances.
+ float footprint=max(pixels.x*.42,max(pixels.y,pixels.z*.094));
+ float resolved=1.-smoothstep(.038,.41,footprint);
+ float line=exp(-1.85*edge*edge)*resolved;
+ vec3 trim=mix(ice*.24,vec3(1.,.875,.69),sun);
+ rock+=line*trim*(.26+lit*(.29+.17*activity))*(.51+.91*sheen);
+ float limb=1.-clamp(abs(dot(vNadir,viewDir)),0.,1.);
+ rock+=mix(ice,amber,sun)*(.022+.081*limb+.076*sun)*(1.-resolved)*(.63+.37*lit);
+ float fusion=smoothstep(.68,.94,progress);
+ rock+=amber*line*(.02+fusion*.59);
+ gl_FragColor=vec4(rock*exposure,vState.z);
+}
+`,T=`precision highp float;
+varying vec3 vRay;
+uniform sampler2D uFlux;
+uniform mat3 uLocal;
+uniform vec4 uObserver; // camera in Rj, equator / pole
+uniform vec4 uNova;     // seconds since blackout, front radius, low detail, reduce flashes
+uniform vec4 uMotion;   // two continuous circular flows
+
+const vec3 copper=vec3(1.,.242,.046);
+const vec3 gold=vec3(1.,.575,.21);
+const vec3 ice=vec3(.195,.634,1.);
+const vec3 pole=vec3(.234,.929,.287);
+
+vec3 unit3(vec3 p){return p*inversesqrt(max(1.e-12,dot(p,p)));}
+
+// Four independent advecting scalar fields from the simulation's noise atlas.
+vec4 flux(vec3 p){
+ vec3 cell=floor(p),f=fract(p);
+ f=f*f*(3.-2.*f);
+ vec2 uv=(cell.xy+cell.z*vec2(37.,17.)+f.xy+.5)/256.;
+ return mix(textureLod(uFlux,uv,0.),textureLod(uFlux,uv+vec2(37.,17.)/256.,0.),f.z);
+}
+
+// On the encased spheroid the first ruptures follow a connected pressure
+// field. The same field delays ignition inside darker, cooler cells.
+vec4 photosphere(vec3 n,float mu,float px,float flare){
+ float age=uNova.x;
+ vec3 flow=uMotion.xyz;
+ vec4 eddy=flux(n*3.79+.31*flow);
+ vec4 band=flux(n*10.4+2.25*eddy.zyx+.47*flow);
+ vec3 curl=(eddy.xyz-.5)*3.02+(band.zyx-.5);
+ vec4 sheet=flux(n*32.1+curl*2.35+.68*flow);
+ vec4 braid=flux(n*97.6+sheet.yzw*1.76+curl*4.+uMotion.zwx);
+ float branch=eddy.x+.33*band.w+.104*sheet.y+.042*braid.z;
+ float wake=dot(eddy.zw,vec2(.64,.36))+.182*band.y+.074*sheet.z;
+ float lead=dot(n,vec3(.19,.35,.23))+.77*(branch-.72);
+ float on=smoothstep(2.07,3.54,age+lead);
+ float opening=smoothstep(0.,2.8,age+.33*lead);
+ vec4 result=vec4(0.);
+ if(age<4.8){
+  float d=min(abs(branch-.736),abs(wake-.621)*1.37);
+  float fracture=exp(-d/(.0036+.017*opening+px*.76));
+  float heat=exp(-d*11.7)*(.3+sheet.a);
+  float line=smoothstep(.03,1.9,age)*(.48+.64*band.z);
+  vec3 seam=(copper*heat*.72+gold*fracture*(1.+opening))*line;
+  seam+=vec3(.91,.077,.014)*pow(opening,3.)*band.z*1.15;
+  result=vec4(seam,.38*line*(fracture+.28*heat));
+ }
+ if(on>0.){
+  // A surface texel stretches along the limb. Filter the finest plumes
+  // there so that an orbiting camera doesn't turn them into flashing grit.
+  float texel=px*inversesqrt(max(mu,.054));
+  float resolution=1.-smoothstep(.007,.039,texel);
+  float filament=exp(-14.*abs(sheet.x+.225*braid.z-.65));
+  float cells=braid.x-.5;
+  float fine=1.-smoothstep(.0012,.008,texel);
+  if(fine>0.){
+   vec4 grain=flux(n*311.2+braid.yzw*1.76+flow*1.3);
+   cells+=fine*(grain.a-.5)*.84;
+   if(texel<.0026&&uNova.z<.5)cells+=.52*(1.-smoothstep(.0008,.0026,texel))*
+    (flux(n*877.4+grain.xyz*1.7+uMotion.zwx*2.1).b-.5);
+  }
+  float spot=smoothstep(.736,.835,.47*eddy.y+.33*band.x+.15*sheet.z+.05*braid.x);
+  float edge=sqrt(mu);
+  float field=.31*(wake-.62)+.213*(band.g-.5);
+  float convection=.28*(sheet.w-.5)+.195*cells+.086*filament-.61*spot;
+  float heat=.595+.18*edge+field+resolution*convection;
+  vec3 sun=mix(vec3(.33,.031,.009),vec3(1.09,.425,.078),smoothstep(.12,.607,heat));
+  sun=mix(sun,vec3(1.31,1.024,.687),smoothstep(.51,.974,heat));
+  sun*=.66+.36*edge;
+  sun+=vec3(1.,.35,.096)*filament*.176*resolution;
+  sun+=flare*(.18+.45*band.w)*vec3(.79,.71,.581);
+  sun+=gold*.25*exp(-abs(age+lead-3.17)*5.);
+  result=mix(result,vec4(sun,1.),on);
+ }
+ return result;
+}
+
+// Magnetic arches intersect inclined planes anchored at pairs of active
+// latitudes. Both footpoints vanish as they rotate behind the star.
+vec3 arches(vec3 rd,vec3 q,float start,float stop,float px,float flare){
+ vec3 total=vec3(0.);
+ for(int i=0;i<18;i++){
+  if(i>=10&&uNova.z>.5)break;
+  float id=float(i),phi=id*2.399963;
+  float y=(i<10?-.85+.187*id:-.87+.246*(id-10.));
+  float limb=sqrt(max(0.,1.-y*y));
+  vec3 radial=i==0?normalize(vec3(.099,.608,.816)):vec3(limb*cos(phi),y,limb*sin(phi));
+  vec3 east=unit3(cross(radial,vec3(0.,1.,0.)));
+  vec3 axis=unit3(cross(east,radial)+east*.61*sin(3.13*phi));
+  vec3 side=cross(radial,axis);
+  float facing=dot(rd,side);
+  if(abs(facing)<.056)continue;
+  float t=-dot(q,side)/facing;
+  if(t<start||t>stop)continue;
+  vec3 p=q+t*rd;
+  float height=dot(p,radial)-.977;
+  float life=.5+.5*dot(uMotion.xy,vec2(cos(phi),sin(phi)));
+  float width=i==0?.197:.071+.041*life;
+  float apex=width*(.873+.631*life+.53*flare);
+  vec2 uv=vec2(dot(p,axis)/width,height/apex);
+  if(height<.0||dot(uv,uv)>2.18)continue;
+  vec4 a=flux(p*24.1+uMotion.xyz*.362);
+  vec4 b=flux(p*91.2+a.xyz*1.21+uMotion.zwx*.78);
+  float arc=length(uv+.073*(a.xy-.5))+.049*(b.z-.5);
+  vec3 ds=abs(arc-vec3(1.,.895,.746)-.083*(a.zyx-.5));
+  float w=max(.018,px/width);
+  vec3 strands=exp(-ds*ds/(w*w));
+  float thread=dot(strands,vec3(.93,.65,.41))*min(1.,.032/w);
+  float haze=.392*exp(-abs(arc-.955)*6.13)+.58*exp(-height*32.);
+  float power=(i==0?.94:.43)+.58*life+.61*flare;
+  float gain=smoothstep(.056,.25,abs(facing))*(1.-smoothstep(1.24,1.47,arc));
+  total+=mix(copper,gold,a.z)*power*gain*(.37+b.y)*(haze+thread);
+ }
+ return total;
+}
+
+// Radially stretched streamers are fixed to the magnetic axis, so banking
+// or moving behind the star never rotates a camera-facing texture in space.
+vec3 corona(vec3 direction,float r,float px,float flare){
+ float tail=max(0.,r-1.);
+ float lat=dot(direction,pole);
+ vec3 advect=uMotion.xyz*.41-direction*tail*.79;
+ vec4 field=flux(direction*9.73+advect*.29);
+ vec4 plume=flux(direction*30.4+field.yzw*1.74+advect);
+ vec4 braid=flux(direction*111.3+plume.wyz*1.64+advect*1.52);
+ float current=.51*field.z+.33*plume.x+.16*braid.y;
+ float strand=mix(pow(.43+1.17*current,3.71),1.,smoothstep(.008,.127,px));
+ float jet=pow(abs(lat),6.)*.67;
+ float reach=(.22+jet+.44*field.b+flare*.73);
+ float live=smoothstep(.0,3.8,uNova.x);
+ float edge=exp(-abs(r-1.)*83.);
+ float sheath=exp(-tail*10.5);
+ float haze=exp(-tail*1.68/reach);
+ float spill=.24*live+.25*flare;
+ vec3 light=copper*(.45*sheath+.125*haze)*strand*live;
+ light+=gold*strand*edge*(.47+braid.w)*live;
+ light+=vec3(1.,.703,.457)*spill*haze*(.57+plume.b);
+ light+=vec3(.574,.45,.69)*(strand+.13)*(.077+jet*.192)*exp(-tail*.94)*live;
+ return light*smoothstep(.965,1.001,r)*(1.-smoothstep(5.5,9.,r));
+}
+
+// Length of the visible part of a hollow shell on one side of closest
+// approach. A camera inside the shock sees the opposite wall ahead of it.
+float chord(float h2,float radius,float width,float start,float stop,float side){
+ float outer=sqrt(max(0.,radius*radius-h2));
+ float inner=sqrt(max(0.,(radius-width)*(radius-width)-h2));
+ vec2 pair=side>0.?vec2(inner,outer):vec2(-outer,-inner);
+ return max(0.,min(pair.y,stop)-max(pair.x,start));
+}
+
+vec3 wave(vec3 rd,vec3 q,float start,float stop,float radius,float px){
+ vec3 v=q/radius;
+ float h2=dot(v,v),a=start/radius,b=stop/radius;
+ if(h2>1.23||a>1.11||b< -1.11)return vec3(0.);
+ vec3 light=vec3(0.);
+ for(int i=0;i<2;i++){
+  float side=i==0?-1.:1.;
+  if((i==0&&a>=0.)||(i==1&&b<=0.))continue;
+  float slope=1.-h2;
+  float t=side*sqrt(.5*(slope+sqrt(slope*slope+.00076)));
+  vec3 p=v+rd*clamp(t,a,b);
+  vec4 drift=flux(p*4.82+uMotion.xyz*.11);
+  vec4 twist=flux(p*17.35+drift.xyw*2.12+uMotion.zwx*.27);
+  vec4 fold=flux(p*59.6+twist.wzy*1.423);
+  float shape=.041*(drift.y-.5)+.019*(twist.x-.5)+.009*(fold.a-.5);
+  float outer=1.+shape;
+  float thick=max(.008,px/radius);
+  float front=chord(h2,outer,thick,a,b,side)*(.008/thick);
+  float bloom=chord(h2,outer+.009,.05,a,b,side);
+  float wind=chord(h2,outer-.023,.085,a,b,side);
+  float after=chord(h2,.912+2.23*shape,.019,a,b,side);
+  float haze=chord(h2,1.062+1.31*shape,.069,a,b,side);
+  float knot=.31*drift.r+.44*twist.g+.25*fold.b;
+  float glow=.135+3.53*knot*knot*knot;
+  vec3 leading=mix(ice,vec3(.77,.902,1.),twist.a);
+  vec3 trailing=mix(vec3(.61,.094,.038),gold,fold.b);
+  vec3 veil=mix(vec3(.345,.101,.489),ice,drift.b);
+  light+=(leading*(front*5.61+bloom*.81)+trailing*(wind*.53+after*1.67)+veil*haze*.54)*glow;
+ }
+ return light;
+}
+
+// A slower, turbulent pair of lobes and an equatorial torus. Integrate the
+// emitting gas between the eye and the first opaque surface, in a frame
+// expanding with the nebula. Sampling is stable between frames.
+vec4 outflow(vec3 rd,vec3 q,float start,float stop,float age){
+ float t=max(0.,age-3.);
+ float radius=1.+.282*t/(1.+.026*t);
+ vec3 v=q/radius;
+ float h2=dot(v,v);
+ if(h2>1.239)return vec4(0.);
+ float l=sqrt(max(0.,1.239-h2));
+ float a=max(start/radius,-l),b=min(stop/radius,l);
+ if(b<=a)return vec4(0.);
+ float count=uNova.z>.5?8.:16.;
+ float stepSize=(b-a)/count;
+ vec3 light=vec3(0.);
+ float depth=0.;
+ for(int i=0;i<16;i++){
+  if(float(i)>=count)break;
+  vec3 p=v+(a+(float(i)+.5)*stepSize)*rd;
+  float r=length(p);
+  if(r<.25)continue;
+  vec3 n=p/r;
+  float lat=dot(n,pole);
+  vec4 mass=flux(3.23*n+1.62*p+uMotion.xyz*.19);
+  vec4 knots=flux(10.47*n+3.41*p+mass.yzw*2.112+uMotion.zwx*.341);
+  float z=lat+.156*(mass.x-.5)+.05*(knots.w-.5);
+  float dust=mass.z*.56+knots.r*.44;
+  float shell=.584+.373*z*z+.249*(mass.y-.5)+.134*(knots.z-.5);
+  float bell=(r-shell)*6.9;
+  float ring=(r-.77+.16*(mass.a-.5))*9.1;
+  float skirt=exp(-ring*ring-38.*z*z);
+  float hot=exp(-bell*bell);
+  float rift=smoothstep(.03,.294,abs(abs(z)-.39+.114*(mass.a-.5)));
+  float gas=hot*(.42+.59*abs(z))*(.2+.93*rift)+.79*skirt;
+  if(gas<.008)continue;
+  // Keep the fine ionised filaments in dense knots on mobile. Skip that
+  // texture pair in the diffuse gas and fade across the density threshold.
+  float field=1.;
+  float detail=uNova.z>.5?smoothstep(.094,.273,gas):1.;
+  if(detail>0.){
+   vec4 fiber=flux(38.1*n+4.19*p+knots.xyz*1.93+uMotion.zwx*.482);
+   float line=.32+1.54*fiber.b+1.47*exp(-abs(fiber.x+.44*knots.b-.731)*16.);
+   field=mix(1.,line,detail);
+  }
+  float density=gas*field*stepSize*pow(max(.0,dust*1.72),3.7);
+  vec3 hue=mix(vec3(.11,.072,.237),vec3(.209,.64,.928),.26+abs(z)*.74);
+  vec3 c=mix(hue,mix(vec3(.662,.126,.041),vec3(1.,.681,.262),knots.y),
+   smoothstep(.373,.712,dust+.23*skirt-.172*abs(lat)));
+  light+=c*density*(1.-depth);
+  depth+=(1.-depth)*(1.-exp(-density*.74));
+ }
+ return vec4(light,depth);
+}
+
+void main(){
+ vec3 ro=uObserver.xyz,rd=normalize(uLocal*vRay);
+ float d=length(ro);
+ float px=max(1.e-5,max(length(dFdx(rd)),length(dFdy(rd)))*d);
+ float age=uNova.x,shock=uNova.y;
+ float boost=1.-uNova.w*.71;
+ float flare=smoothstep(2.14,3.84,age)*(1.-smoothstep(4.,8.42,age))*boost;
+ float flash=smoothstep(2.8,3.74,age)*(1.-smoothstep(15.,27.,age));
+ float cloud=smoothstep(3.45,7.8,age)*(1.-smoothstep(22.,44.,age));
+ float start=dot(ro,rd);
+ vec3 q=cross(rd,cross(ro,rd));
+ float h=length(q);
+ float reach=max(max(9.,flash>0.?shock*1.113:0.),px*7.);
+ if(age<=.0||h>reach||start>reach)discard;
+
+ // Convolve the distant source with a small lens response before its disc
+ // shrinks below a pixel. Preserve its direction, including off-axis views.
+ float distant=smoothstep(.28,1.16,px);
+ vec4 pointSource=vec4(0.);
+ if(distant>0.){
+  if(start>=0.)discard;
+  float footprint=max(1.,px);
+  float s=h/footprint;
+  float core=exp(-s*s);
+  float halo=exp(-.72*s)*(1.-smoothstep(4.,7.,s));
+  float response=(.34+.66*min(1.,4./px))*smoothstep(.3,3.8,age);
+  pointSource=vec4((vec3(1.,.89,.621)*core+.286*gold*halo)*response,core*response);
+  if(distant>=1.){gl_FragColor=pointSource;return;}
+ }
+
+ // The Jovian flattening disappears gradually as the envelope burns off.
+ float flatten=mix(uObserver.w,1.,smoothstep(2.12,4.87,age));
+ vec3 scale=vec3(1.,flatten,1.);
+ vec3 s=ro*scale,u=normalize(rd*scale);
+ vec3 closest=cross(u,cross(s,u));
+ float r=length(closest);
+ float axis=dot(s,u);
+ float aa=clamp(px*.65,.00005,.4);
+ float disc=(1.-smoothstep(1.-aa,1.+aa,r))*step(axis,0.);
+ float mu=sqrt(max(0.,1.-r*r));
+ float stop=1.e6;
+ vec4 result=vec4(0.);
+ if(disc>0.||dot(s,s)<1.){
+  bool inside=dot(s,s)<1.;
+  vec3 n=unit3(closest+u*(inside?mu:-mu));
+  if(inside)disc=1.;
+  result=photosphere(n,mu,px,flare)*disc;
+  if(disc>.5)stop=inside?start:start+max(0.,(-axis-mu)/length(rd*scale));
+ }
+ vec3 glow=vec3(0.);
+ if(axis<0.&&r<9.){
+  if(r>.965)glow+=corona(closest/max(.001,r),r,px,flare);
+  if(age>2.&&h>.86&&h<1.53&&px<.086)glow+=arches(rd,q,start,stop,px,flare)*
+   smoothstep(2.,4.,age)*(1.-smoothstep(.044,.086,px));
+  float glare=.148*exp(-.51*r)+.18*flare*exp(-.45*r);
+  glow+=vec3(1.,.593,.309)*glare*smoothstep(.7,3.8,age)*(1.-smoothstep(5.5,9.,r));
+ }
+ if(cloud>0.){
+  vec4 dust=outflow(rd,q,start,stop,age)*cloud;
+  result.rgb*=1.-dust.a*.31;
+  glow=glow*(1.-dust.a*.68)+dust.rgb*1.28;
+  result.a+=dust.a*(1.-result.a);
+ }
+ if(flash>0.)glow+=wave(rd,q,start,stop,shock,px)*flash*(.5+.5*boost);
+ vec3 rgb=result.rgb+glow;
+ // Soft shoulder in sky display space. Keep the flash gold even when the
+ // gas, the limb and the hot face coincide in a single pixel.
+ vec3 over=max(rgb-.773,vec3(0.));
+ rgb=min(rgb,vec3(.773))+.227*(1.-exp(-over/.227));
+ gl_FragColor=mix(vec4(rgb,clamp(result.a,0.,1.)),pointSource,distant);
+}
+`,E=`varying vec3 vRay;
 uniform vec3 axisX,axisY,axisZ;
 uniform vec3 eye,light,magnetic;
 uniform float flatten,phase,altitude;
@@ -1550,7 +2209,7 @@ void main(){
  }
  gl_FragColor=vec4(sum,1.);
 }
-`,C=`// False-color UV (Jupiter, Saturn, Uranus) and infrared (Neptune) emission.
+`,D=`// False-color UV (Jupiter, Saturn, Uranus) and infrared (Neptune) emission.
 // The emission curves are fixed in the body's magnetic frame.
 varying vec3 vRay;
 uniform vec3 axisX,axisY,axisZ;
@@ -1732,7 +2391,7 @@ void main(){
  if(dot(col,col)<.000001)discard;
  gl_FragColor=vec4(col,1.);
 }
-`,w=`// The shared spherical projection, light cones, coordinate transforms and
+`,O=`// The shared spherical projection, light cones, coordinate transforms and
 // noise live in the header of planet.frag. Surface colors below are sRGB.
 uniform vec4 geology;
 uniform vec4 coastParams;
@@ -1903,6 +2562,8 @@ vec3 groundColor(vec3 p,vec3 n,vec3 view,float mu,float lightFraction,vec2 uv,fl
  float moonlight=.61*sqrt(shade)+.46*shade/max(.19,visible+shade);
  float contrast=(.045+.955*absorb*moonlight*lightFraction);
  vec3 lit=max(vec3(0.),color)*(lamp*contrast+vec3(.008,.015,.029));
+ float dawn=smoothstep(-.13,.14,dot(n,dawnLight))*sqrt(sat(dot(normal,dawnLight)*.94+.06));
+ lit+=max(vec3(0.),color)*dawnColor*dawn;
  return lit+emission+glint*lightFraction+artificial*.042*color;
 }
 vec3 windsAndHaze(vec3 rd,vec3 p,vec3 n,vec2 uv,float distanceToGround,float mu,float lightFraction){
@@ -2098,7 +2759,7 @@ void main(){
  gl_FragColor=vec4(clamp(col,0.,1.),alpha);
  #endif
 }
-`,T=`uniform vec3 axisX,axisY,axisZ;
+`,k=`uniform vec3 axisX,axisY,axisZ;
 uniform vec3 eye,uRight,uUp,uLook;
 uniform vec2 uSize;
 varying vec3 vRay,vLocal,vNormal;
@@ -2114,7 +2775,7 @@ void main(){
  float depth=clamp(.17+log2(max(.0000001,z))*.028,-.99,.99);
  gl_Position=vec4(vScreen,depth*z,z);
 }
-`,E=`varying vec3 vRay;
+`,A=`varying vec3 vRay;
 varying vec2 vScreen;
 uniform vec3 eye;
 uniform mat3 moment;
@@ -2468,7 +3129,7 @@ void main(){
  }
  gl_FragColor=vec4(clamp(col*exposure,0.,1.),opacity);
 }
-`,D=`varying vec3 vColor;
+`,j=`varying vec3 vColor;
 varying float vPower;
 void main(){
  vec2 d=gl_PointCoord-.5;
@@ -2476,7 +3137,7 @@ void main(){
  float a=exp(-r*36.)+.11*exp(-r*10.);
  gl_FragColor=vec4(vColor*vPower*a,1.);
 }
-`,O=`// Fixed all-sky integral from one MW address. Positions and distances
+`,M=`// Fixed all-sky integral from one MW address. Positions and distances
 // use kilolight-years, with Y pointing to the north Galactic pole.
 varying vec2 coord;
 uniform sampler2D diskPlate;
@@ -2572,7 +3233,7 @@ void main(){
  float stars=1.-exp(-rich*clusters*.29);
  gl_FragColor=vec4(sqrt(max(c,vec3(0.))),stars);
 }
-`,k=`// Backward null geodesics in Boyer–Lindquist coordinates (G=M=c=1).
+`,N=`// Backward null geodesics in Boyer–Lindquist coordinates (G=M=c=1).
 // The ZAMO tetrad supplies constants of motion. The angular Hamiltonian
 // splits into exact motion on a unit sphere and a polar kick. A third
 // term integrates the frame-dragging azimuth separately. No pole wrap.
@@ -2711,7 +3372,7 @@ vec3 blackHole(vec3 ray){
  lit+=vec3(.81,.55,.31)*(.14+.24*transparency)*loops;
  return lit+transparency*bg;
 }
-`,A=`varying vec3 vRay;
+`,P=`varying vec3 vRay;
 varying vec2 vScreen;
 uniform sampler2D milkyway;
 uniform sampler2D gas;
@@ -3267,7 +3928,7 @@ void main(){
  #endif
 }
 
-`,j=`// Nonrotating reference metric. sky ray lookup is parameterized by
+`,F=`// Nonrotating reference metric. sky ray lookup is parameterized by
 // impact in Schwarzschild radii and swept angle in the geodesic plane.
 uniform sampler2D paths;
 uniform sampler2D fallCurves;
@@ -3571,7 +4232,7 @@ vec3 blackHole(vec3 ray){
  return outLight;
 }
 #endif
-`,M=`// The outer critical curve follows the distant-observer Kerr shadow.
+`,I=`// The outer critical curve follows the distant-observer Kerr shadow.
 // Remap impact near that curve to reuse the spherical light-path tables.
 // The mapping approximates light deflection near that curve.
 uniform sampler2D kerrTable;
@@ -3796,7 +4457,7 @@ vec3 blackHole(vec3 ray){
  }
  return light;
 }
-`,N=`// An artistic layer for Gargantua's last moments. The disk, lensing and
+`,L=`// An artistic layer for Gargantua's last moments. The disk, lensing and
 // photon capture were evaluated separately on the reference geodesic.
 // Neither these luminous grains nor the caustic threads are actual stars.
 uniform float plungeAge;
@@ -3957,7 +4618,7 @@ vec3 fallLight(vec3 light,vec3 ray,vec3 outward,vec3 right,float angle){
  return light;
 }
 
-`,P=`// PSR B1257+12. The radio axis is slowed for readability. Its light cylinder
+`,R=`// PSR B1257+12. The radio axis is slowed for readability. Its light cylinder
 // lies at about 24.7 stellar radii for the 12 km reference star.
 uniform vec3 pulseOffset;
 vec3 pulsar(vec3 rd,vec3 bg,vec3 deflection){
@@ -4077,7 +4738,7 @@ vec3 pulsar(vec3 rd,vec3 bg,vec3 deflection){
  power+=blue*exp(-abs(p.y)*13.-abs(p.x)*.15)*.64;
  return bg+blue*flare+power*(1.-small*small);
 }
-`,F=`varying vec3 vRay;
+`,z=`varying vec3 vRay;
 uniform sampler2D galaxyNoise;
 uniform float deepGain;
 
@@ -4146,7 +4807,7 @@ void main(){
  sky+=(fieldHash(gl_FragCoord.xy)-.5)/315.;
  gl_FragColor=vec4(clamp(sky,0.,.95),1.);
 }
-`,I=`varying vec3 vRay;
+`,B=`varying vec3 vRay;
 uniform sampler2D galaxyNoise;
 uniform mat3 galaxyBasis;
 uniform vec3 galaxyEye;
@@ -4626,7 +5287,7 @@ void main(){
  float alpha=(1.-dot(transmission,vec3(.25,.55,.20)))*smoothstep(3.,7.,ratio);
  gl_FragColor=vec4(min(rgb,vec3(.996)),alpha);
 }
-`,L=`varying vec3 vRay;
+`,V=`varying vec3 vRay;
 uniform sampler2D galaxyNoise;
 uniform mat3 galaxyBasis;
 uniform vec3 galaxyEye;
@@ -4817,7 +5478,7 @@ void main(){
  float alpha=1.-dot(transmission,vec3(.25,.55,.20));
  gl_FragColor=vec4(min(color,vec3(.92)),alpha);
 }
-`,R=`// Body-fixed tracer transport. Overlapping parcel lifetimes keep a cloud
+`,H=`// Body-fixed tracer transport. Overlapping parcel lifetimes keep a cloud
 // photograph or a noise field from stretching without bound at jet edges.
 uniform float weatherTime;
 uniform float giantScale; // scale height at one bar, in units of 26.4 km
@@ -5270,7 +5931,7 @@ vec3 giantDeck(vec2 uv,vec4 sheet,float mu){
  }
  return youngClouds(sheet,rows,mu);
 }
-`,z=`uniform vec3 secondLight;
+`,U=`uniform vec3 secondLight;
 uniform vec2 suns;
 float strata(vec3 p){
  float h=.51*noise3(p);p=p*2.174+1.6;
@@ -5334,7 +5995,7 @@ vec3 otherPlanet(vec3 dir,vec3 p,vec3 n,vec2 uv,float dist,float mu){
  result+=vec3(.13,.21,.34)*edge*smoothstep(-.33,.36,mu)*.55;
  return result;
 }
-`,B=`varying vec3 vRay;
+`,W=`varying vec3 vRay;
 varying vec2 vScreen;
 uniform sampler2D milkyway;
 uniform vec3 sun;
@@ -5393,7 +6054,7 @@ void main(){
  bg+=(hash(gl_FragCoord.xy)-.5)/320.;
  gl_FragColor=vec4(bg,1.);
 }
-`,V=`// Physical angular radii of any stars between the camera and this object.
+`,G=`// Physical angular radii of any stars between the camera and this object.
 // Use a cross product so even a tiny disk stays resolved with a long lens.
 uniform vec4 foregroundA;
 uniform vec4 foregroundB;
@@ -5403,7 +6064,7 @@ bool eclipsed(vec3 ray,vec4 lamp){
 void clipStars(vec3 ray){
  if(eclipsed(ray,foregroundA)||eclipsed(ray,foregroundB))discard;
 }
-`,H=`varying vec3 vRay;
+`,K=`varying vec3 vRay;
 varying vec2 vScreen;
 #if defined(PERILUNE_NATIVE) && WORLD == 0
 #define NATIVE_EARTH 1
@@ -5430,6 +6091,9 @@ uniform int tileBody;
 uniform vec3 eye;
 uniform mat3 moment;
 uniform vec3 light;
+#if WORLD == 1 || WORLD == 5
+uniform vec3 dawnLight,dawnColor;
+#endif
 uniform vec3 axisX;
 uniform vec3 axisY;
 uniform vec3 axisZ;
@@ -5979,6 +6643,13 @@ vec3 rock(vec3 dir,vec3 n,vec2 uv,float dist,float mu){
  if(body==5)a*=vec3(1.06,1.02,.98);
  if(body==6)a*=vec3(1.10,1.015,.945);
  vec3 col=a*(night+(1.14*sun*term)*vec3(1.04,1.,.96));
+ #if WORLD == 1
+ // Light from the transformed Jupiter enters independently of solar
+ // eclipses. The extended disc softens the terminator on the inner moons.
+ float facing=dot(n,dawnLight);
+ float day=smoothstep(-.13,.14,facing)*sqrt(sat(dot(materialN,dawnLight)*.94+.06));
+ col+=dawnColor*a*day;
+ #endif
  if(body==3){
    float hot=(1.-smoothstep(.034,.18,a.g))*smoothstep(.49,.68,terrain+rockNoise*.16);
    col+=vec3(1.,.215,.026)*hot;
@@ -6135,7 +6806,7 @@ void main(){
  col+=(hash(gl_FragCoord.xy)-.5)/256.;
  gl_FragColor=vec4(clamp(col,0.,1.),alpha);
 }
-`,U=`// All lengths are in equatorial radii. The disk, planet, eclipse and
+`,q=`// All lengths are in equatorial radii. The disk, planet, eclipse and
 // projected ring shadow share a body-fixed frame and a single depth order.
 uniform vec2 ringLimits;
 uniform sampler2D ringProfile;
@@ -6198,7 +6869,7 @@ vec4 ringView(vec3 rd,vec3 dir,vec3 angular,bool hit,float disc){
  alpha*=smoothstep(24000.,230000.,altitude);
  return vec4(col,alpha);
 }
-`,W=`// The integrator supplies the local pressure and temperature. Distances
+`,J=`// The integrator supplies the local pressure and temperature. Distances
 // below are km divided by the ratio of this planet's scale height to that
 // of Jupiter. Solar and thermal terms are display-referred approximations.
 uniform float storm;
@@ -6617,7 +7288,7 @@ vec3 giantSky(vec3 rd,vec3 distant,bool hit,float dist){
  }
  return mix(distant,mix(result,columnResponse(sky),smoothstep(351.,604.,start)),entry);
 }
-`,G=`// Single scattering on a curved Earth in km. The sunward integral (including
+`,Y=`// Single scattering on a curved Earth in km. The sunward integral (including
 // the Earth's shadow) is tabulated offline, the viewing path is integrated
 // here. Ground texture and the rest of the sky are display-referred.
 uniform sampler2D solarDepth;
@@ -6825,7 +7496,7 @@ vec3 lowerAir(vec3 rd,vec3 color,bool hit,float dist){
  sky=sky*(1.-alpha*nearCloud)+cloudcol*nearCloud;
  return mix(color,sky,blend);
 }
-`,K=`// In the ascent scenario the pilot has selected a fair-weather window.
+`,X=`// In the ascent scenario the pilot has selected a fair-weather window.
 // Follow individual shallow cumuli over the rotating coastal plain. All
 // camera and sample positions use local east, south, height in kilometres.
 uniform vec3 launchSite; // east, south and seconds since release
@@ -6910,7 +7581,7 @@ vec3 coastalAir(vec3 rd,vec3 up,vec3 sky,float h,float v,float path,bool hit){
  skyTransmission*=mix(1.,trans,fade);
  return mix(sky,lit+trans*sky,fade);
 }
-`,q=`// The three companions of Gargantua. Each has its own material, relief and
+`,Z=`// The three companions of Gargantua. Each has its own material, relief and
 // storm-tracer map. A wide, warm source represents the luminous disk.
 uniform int frontierType;
 uniform float airTop;
@@ -7333,7 +8004,7 @@ vec3 frontierAir(vec3 rd,vec3 col,bool hit,float dist,inout float alpha){
 }
 #endif
 
-`,J=`attribute float mag;
+`,Q=`attribute float mag;
 attribute float temp;
 varying vec3 vColor;
 varying float vPower;
@@ -7370,7 +8041,7 @@ void main(){
  vColor*=limbExtinction(bend);
  vPower=density*clamp(.24+brightness*.84-.067*max(0.,mag-5.),.068,2.1);
 }
-`,Y=`attribute vec3 aStart,aEnd;
+`,$=`attribute vec3 aStart,aEnd;
 attribute vec4 aType;
 uniform vec3 eye;
 uniform vec2 lens,frame;
@@ -7415,7 +8086,7 @@ void main(){
  data=aType;
  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }
-`,X=`varying vec3 world,norm;
+`,ee=`varying vec3 world,norm;
 varying vec2 tile;
 varying vec4 data;
 varying float atten;
@@ -7495,7 +8166,7 @@ void main(){
  #endif
  gl_FragColor=vec4(col,1.);
 }
-`,Z=`varying vec2 coord;
+`,te=`varying vec2 coord;
 uniform vec3 eye,look,side,top;
 uniform vec2 lens,frame;
 uniform float time,degrees;
@@ -7568,7 +8239,7 @@ void main(){
  float z=max(.04,(dist-radius*height)*dot(look,ray));
  gl_FragDepth=(114.-114.*.04/z)/(114.-.04);
 }
-`,Q=`varying vec2 coord;
+`,ne=`varying vec2 coord;
 uniform vec3 eye,side,top,look;
 uniform vec2 lens;
 uniform sampler2D noiseTable;
@@ -7598,7 +8269,7 @@ void main(){
  col+=halo*exp(-aperture*91.)*.84;
  gl_FragColor=vec4(col,1.);
 }
-`,$=`varying vec2 coord;
+`,re=`varying vec2 coord;
 uniform sampler2D picture,noiseTable;
 uniform vec2 frame,lens;
 uniform float time,progress,gentle;
@@ -7644,7 +8315,7 @@ void main(){
  float alpha=smoothstep(.0,.76,progress-.21*clamp(r*1.3,0.,1.));
  gl_FragColor=vec4(c,alpha);
 }
-`,ee=`attribute vec4 indices;
+`,ie=`attribute vec4 indices;
 attribute vec2 cell;
 uniform vec3 points4[16],eye;
 varying vec3 layer;
@@ -7664,7 +8335,7 @@ void main(){
  position3=p;
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }
-`,te=`uniform sampler2D historyAtlas,noiseTable;
+`,ae=`uniform sampler2D historyAtlas,noiseTable;
 uniform vec3 eye;
 uniform float immersion,time,ready;
 varying vec3 layer;
@@ -7712,7 +8383,7 @@ void main(){
  float weight=opacity*ready*smoothstep(.15,.95,immersion)*(1.-focus);
  gl_FragColor=vec4(color,weight*(.06+.7*reveal+.44*trim));
 }
-`,ne=`// Light leaves each node along an independent curved bundle. The distal
+`,oe=`// Light leaves each node along an independent curved bundle. The distal
 // ends are attached to a gallery in world space, even when W is rotated.
 attribute vec4 strand;
 uniform vec3 points4[16],eye;
@@ -7760,14 +8431,14 @@ void main(){
  float power=(.13+.61*pulse)*(.36+.64*strand.z)*alpha*fade;
  fiber=vec4(position.y,mix(power,power*.17,step(.02,strand.w)),t,s);
 }
-`,re=`varying vec3 tint;
+`,se=`varying vec3 tint;
 varying vec4 fiber;
 void main(){
  float x=abs(fiber.x);
  float profile=exp(-6.5*x*x);
  gl_FragColor=vec4(tint,profile*fiber.y);
 }
-`,ie=`attribute vec4 datum;
+`,ce=`attribute vec4 datum;
 uniform float time,gentle;
 uniform vec3 points4[16],eye;
 uniform vec2 frame,lens;
@@ -7814,7 +8485,7 @@ void main(){
  view.xy+=offset;
  gl_Position=projectionMatrix*view;
 }
-`,ae=`varying vec2 streak;
+`,le=`varying vec2 streak;
 varying vec3 tint;
 varying float node,density,halo;
 void main(){
@@ -7832,7 +8503,7 @@ void main(){
  }
  gl_FragColor=vec4((tint+.18*light)*light*density,1.);
 }
-`,oe=`uniform sampler2D rocks;
+`,ue=`uniform sampler2D rocks;
 #ifndef OPEN_OCEAN
 uniform sampler2D stone;
 uniform sampler2D lunar;
@@ -7933,10 +8604,27 @@ float molten(vec2 p){return 0.;}
 vec3 grains(vec2 p){
  // Rotated non-commensurate patches break up the repeating rock mosaic.
  vec2 s=texture2D(rocks,p/1493.).rg-.5;
+ // On the Moon the grazing Sun can pick out even a faint repetition
+ // of the fine normal map. Vary the sampling coordinates over a much
+ // larger area and hand off to broad, irregular relief at long range.
+ vec4 ridges=vec4(.5);
+ vec4 slope=vec4(.5);
+ if(planet==1.){
+  ridges=textureLod(rocks,(p*.0161+vec2(.7,12.4))/256.,0.);
+  slope=textureLod(rocks,(mat2(.81,.59,-.59,.81)*p*.037+ridges.gb*1.35)/256.,0.);
+  p+=6.3*(ridges.xy-.5)+3.6*(slope.ba-.5);
+ }
  vec3 a=texture2D(stone,(p+s*1.26)/15.).rgb;
  vec3 b=texture2D(lunar,mat2(.746,-.666,.666,.746)*p/31.33+vec2(.36,.6)).rgb;
  vec3 c=texture2D(stone,mat2(.46,.888,-.888,.46)*p/19.73+vec2(.11,.3)).rgb;
- return mix(mix(a,c,.51+.42*s.x),b,planet==1.?.43:.19);
+ vec3 fine=mix(mix(a,c,.51+.42*s.x),b,planet==1.?.43:.19);
+ if(planet==1.){
+  float remote=smoothstep(95.,485.,length(vTerrainWorld-cameraPosition));
+  vec2 facet=.5+.103*(ridges.yz-.5)+.058*(slope.zw-.5);
+  float regolith=.338+.108*(ridges.a-.5)+.036*(slope.r-.5);
+  fine=mix(fine,vec3(facet,regolith),remote);
+ }
+ return fine;
 }
 // Antialias parcel, boulevard and highway lights as their spacing falls
 // below a pixel. Brightness is integrated across the pixel footprint.
@@ -8255,7 +8943,7 @@ vec3 mixGround(){
  }
  return col;
 }
-`,se=`// Mann's near-field ice. Distances are in metres in the local tangent frame.
+`,de=`// Mann's near-field ice. Distances are in metres in the local tangent frame.
 // The albedo, specular roughness and fine relief share one fracture field.
 varying vec3 icePoint;
 varying vec3 iceNormal;
@@ -8382,7 +9070,7 @@ vec3 frostLight(vec3 light,vec3 n,vec3 V,float dist,float snow,float spindrift){
  float tau=dist*(.000109+.00014*spindrift)+.12*spindrift;
  return mix(light,fog,1.-exp(-tau));
 }
-`,ce=`varying vec2 uv0;
+`,et=`varying vec2 uv0;
 uniform sampler2D departure;
 uniform sampler2D destination;
 uniform sampler2D grain;
@@ -8773,7 +9461,7 @@ void main(){
  #endif
 }
 
-`,le=`varying vec3 vRay;
+`,tt=`varying vec3 vRay;
 varying vec2 vScreen;
 uniform sampler2D randomMap;
 uniform vec3 eye;
@@ -8907,12 +9595,12 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }
-`,ue=`varying vec3 chamber;
+`,nt=`varying vec3 chamber;
 void main(){
  chamber=position;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }
-`,de=`varying vec3 chamber;
+`,rt=`varying vec3 chamber;
 uniform vec3 eye;
 uniform vec3 toSun;
 uniform vec3 haze;
@@ -9028,7 +9716,7 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }
-`,et=`varying vec3 chamber;
+`,it=`varying vec3 chamber;
 uniform vec3 eye;
 uniform vec3 emission;
 uniform vec4 cone;
@@ -9079,14 +9767,14 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }
-`,tt=`varying vec3 groundPos;
+`,at=`varying vec3 groundPos;
 varying vec3 groundNormal;
 void main(){
  groundPos=position;
  groundNormal=normal;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }
-`,nt=`varying vec3 groundPos;
+`,ot=`varying vec3 groundPos;
 varying vec3 groundNormal;
 uniform vec3 toSun;
 uniform vec3 localEye;
@@ -9433,7 +10121,7 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }
-`,rt=`varying vec2 uv0;
+`,st=`varying vec2 uv0;
 uniform sampler2D departure;
 uniform sampler2D destination;
 uniform vec3 bearing;
@@ -9461,14 +10149,14 @@ void main(){
  vec3 farSky=textureLod(destination,q,0.).rgb;
  gl_FragColor=vec4(portal?farSky:nearSky,1.);
 }
-`,it=`varying vec2 localUV;
+`,ct=`varying vec2 localUV;
 varying float axial;
 void main(){
  localUV=uv;
  axial=position.z;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }
-`,at=`varying vec2 localUV;
+`,lt=`varying vec2 localUV;
 varying float axial;
 uniform vec3 signalPhase;
 void main(){
@@ -9490,7 +10178,7 @@ void main(){
  // destination sky wherever the mouth tapers away behind its quad.
  gl_FragColor=vec4(level*col,0.);
 }
-`,ot=`attribute vec4 centerSize;
+`,ut=`attribute vec4 centerSize;
 attribute float grain;
 uniform float time;
 uniform float pixels;
@@ -9531,7 +10219,7 @@ void main(){
   gl_PointSize=clamp(size,1.,32.);
  #endif
 }
-`,st=`uniform vec3 sun;
+`,dt=`uniform vec3 sun;
 uniform float lit;
 uniform sampler2D randomMap;
 varying vec3 surface;
@@ -9574,7 +10262,7 @@ void main(){
  c+=vec3(.013,.014,.017);
  gl_FragColor=vec4(c*power,1.);
 }
-`,ct=`varying vec3 vNormal;
+`,en=`varying vec3 vNormal;
 varying vec3 vViewPosition;
 varying vec3 surfaceWorld;
 varying vec3 surfaceColor;
@@ -9602,7 +10290,7 @@ void main(){
  surfaceWorld=(modelMatrix*localPosition).xyz;
  gl_Position=projectionMatrix*projectedPosition;
 }
-`,lt=`varying vec3 vNormal;
+`,tn=`varying vec3 vNormal;
 varying vec3 vViewPosition;
 varying vec3 surfaceWorld;
 varying vec3 surfaceColor;
@@ -9707,4 +10395,4 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }
-`;export{C as $,K as A,I as B,$ as C,Y as D,X as E,V as F,j as G,P as H,B as I,O as J,A as K,z as L,W as M,U as N,J as O,H as P,w as Q,R,ee as S,e as St,Z as T,N as U,F as V,M as W,E as X,D as Y,T as Z,ae as _,a as _t,at as a,_ as at,ne as b,n as bt,nt as c,m as ct,de as d,d as dt,S as et,ue as f,u as ft,oe as g,o as gt,se as h,s as ht,ot as i,v as it,G as j,q as k,tt as l,p as lt,ce as m,c as mt,ct as n,b as nt,it as o,g as ot,le as p,l as pt,k as q,st as r,y as rt,rt as s,h as st,lt as t,x as tt,et as u,f as ut,ie as v,i as vt,Q as w,te as x,t as xt,re as y,r as yt,L as z};
+`;export{D as $,X as A,B,re as C,r as Ct,$ as D,ee as E,e as Et,G as F,F as G,R as H,W as I,M as J,P as K,U as L,J as M,q as N,Q as O,K as P,O as Q,H as R,ie as S,i as St,te as T,t as Tt,L as U,z as V,I as W,A as X,j as Y,k as Z,le as _,l as _t,lt as a,x as at,oe as b,o as bt,ot as c,v as ct,rt as d,h as dt,E as et,nt as f,m as ft,ue as g,u as gt,de as h,d as ht,ut as i,S as it,Y as j,Z as k,at as l,_ as lt,et as m,f as mt,en as n,w as nt,ct as o,b as ot,tt as p,p as pt,N as q,dt as r,C as rt,st as s,y as st,tn as t,T as tt,it as u,g as ut,ce as v,c as vt,ne as w,n as wt,ae as x,a as xt,se as y,s as yt,V as z};
