@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#03070e">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Perilune — Open-world spaceflight simulator</title>
+  <meta name="description" content="Fly 17 spacecraft from Earth orbit to distant galaxies. Plan a lunar transfer, brave a volcanic moon or take a wormhole. Play Perilune free on desktop and mobile.">
+  <link rel="canonical" href="https://arizzi74.github.io/perilune/">
+  <meta property="og:url" content="https://arizzi74.github.io/perilune/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Perilune">
+  <meta property="og:title" content="Perilune — Leave Earth behind">
+  <meta property="og:description" content="Take the controls of 17 spacecraft in an open-world flight simulator. Play in your browser on desktop or mobile.">
+  <meta property="og:image" content="https://arizzi74.github.io/perilune/images/perilune.jpg">
+  <meta property="og:image:alt" content="Two spacecraft above Earth's blue horizon, captured in Perilune">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="810">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./play/mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./play/icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/space.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to flights</a>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.7c0-1.1 1-1.7 2-1.1l12 7.3q1.6 1.1 0 2.2l-12 7.3c-1 .6-2 0-2-1.1Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6M4 14v6h6M5 19l5-5m9-9-5 5"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M2.5 8h19m-19 8h19"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" fill-rule="evenodd" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.52-1.34-1.29-1.7-1.29-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.72 1.26 3.38.96.1-.75.41-1.26.74-1.55-2.58-.29-5.3-1.29-5.3-5.74 0-1.27.46-2.31 1.2-3.12-.12-.29-.52-1.47.12-3.07 0 0 .98-.31 3.19 1.19a11 11 0 0 1 5.82 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.78.12 3.07a4.5 4.5 0 0 1 1.2 3.12c0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.38c0 .31.21.67.8.56A11.61 11.61 0 0 0 12 .7Z"/></symbol>
+    <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+  </svg>
+
+  <header id="top">
+    <div class="wrap masthead">
+      <a href="#overview" class="brand"><img src="./play/mark.svg" width="38" height="38" alt="">Perilune</a>
+      <nav id="nav" aria-label="On this page">
+        <a href="#overview" aria-current="location">Overview</a>
+        <a href="#explore">Explore</a>
+        <a href="#films">Films</a>
+        <a href="#gallery">Gallery</a>
+      </nav>
+      <div class="nav-end">
+        <a class="source" href="https://github.com/arizzi74/Perilune" aria-label="Perilune on GitHub">
+          <svg aria-hidden="true"><use href="#github"/></svg><span>GitHub</span><svg aria-hidden="true"><use href="#out"/></svg>
+        </a>
+        <button id="nav-toggle" aria-label="Open menu" aria-controls="nav" aria-expanded="false"><svg aria-hidden="true"><use href="#menu"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <section id="overview" class="hero" aria-labelledby="headline">
+    <div id="view" aria-hidden="true">
+      <img class="vista current" src="images/orbit-2240.webp" srcset="images/orbit-1280.webp 1280w, images/orbit-2240.webp 2240w, images/orbit-3840.webp 3840w" sizes="(max-width: 720px) 140vw, 100vw" width="3840" height="2160" alt="" fetchpriority="high">
+      <video id="orbit-loop" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
+      <img class="vista" alt="" data-small="images/entry-1280.webp" data-large="images/entry-2240.webp">
+      <img class="vista" alt="" data-small="images/bridge-1280.webp" data-large="images/bridge-1920.webp">
+      <img class="vista" alt="" data-small="images/andromeda-1280.webp" data-large="images/andromeda-2240.webp">
+    </div>
+    <div class="wrap intro">
+      <div class="copy">
+        <p class="kicker"><span></span>Open-world space simulator</p>
+        <h1 id="headline">Leave Earth<br>behind<span>.</span></h1>
+        <p class="lead">Pilot 17 spacecraft from low Earth orbit to distant galaxies, right in your browser.</p>
+        <div class="actions">
+          <a class="cta" href="./play/">Play Perilune <svg aria-hidden="true"><use href="#out"/></svg></a>
+          <a class="watch" href="films/open-flight.mp4" aria-haspopup="dialog" data-film="trailer"><span class="play-icon"><svg aria-hidden="true"><use href="#play"/></svg></span>Watch trailer</a>
+        </div>
+      </div>
+    </div>
+    <div class="wrap panorama">
+      <a class="scroll micro" href="#explore"><span class="down"><svg aria-hidden="true"><use href="#right"/></svg></span>Scroll to explore</a>
+      <div class="scene-controls" role="group" aria-label="Featured flights">
+        <div class="scene-caption" aria-live="polite">
+          <span class="micro" id="scene-ship">Asterion</span>
+          <a href="./play/?start=earth&amp;vehicle=asterion" id="scene-link"><span>Low Earth orbit</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+        </div>
+        <div class="thumbnails">
+          <button aria-pressed="true" aria-label="Show low Earth orbit" data-ship="Asterion" data-place="Low Earth orbit" data-href="?start=earth&amp;vehicle=asterion"><img src="images/orbit-480.webp" width="152" height="86" alt=""></button>
+          <button aria-pressed="false" aria-label="Show Earth reentry" data-ship="Starship" data-place="Earth reentry" data-href="?practice=starship-entry"><img src="images/entry-480.webp" width="152" height="86" alt=""></button>
+          <button aria-pressed="false" aria-label="Show a wormhole crossing" data-ship="Lyra" data-place="Wormhole crossing" data-href="?spacetime=bridge&amp;vehicle=lyra&amp;at=0.623&amp;pilot=1"><img src="images/bridge-480.webp" width="152" height="86" alt=""></button>
+          <button aria-pressed="false" aria-label="Show the Andromeda Galaxy" data-ship="Aurora" data-place="Andromeda Galaxy" data-href="?vehicle=aurora&amp;deep=andromeda"><img src="images/andromeda-480.webp" width="152" height="86" alt=""></button>
+        </div>
+        <button class="round" id="motion" aria-label="Pause background video" hidden><svg aria-hidden="true"><use href="#pause"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <main id="main">
+    <section id="explore" class="wrap block" aria-labelledby="flight-title">
+      <p class="kicker"><span></span>Flight plans</p>
+      <h2 id="flight-title">Where to first<span>?</span></h2>
+      <div class="explorer">
+        <div class="routes">
+          <details open>
+            <summary><span class="micro">01</span>Launch from Earth<svg aria-hidden="true"><use href="#right"/></svg></summary>
+            <div class="brief">
+              <p>Light the engines at Starbase. Steer through peak aerodynamic pressure and watch the booster separate on your way to orbit.</p>
+              <a class="textlink" href="./play/?launch=day">Launch Starship <svg aria-hidden="true"><use href="#out"/></svg></a>
+            </div>
+          </details>
+          <details>
+            <summary><span class="micro">02</span>Walk on Io<svg aria-hidden="true"><use href="#right"/></svg></summary>
+            <div class="brief">
+              <p>Cycle the airlock and step onto Jupiter’s volcanic moon. Follow the glow of a lava field as plumes rise above the horizon.</p>
+              <a class="textlink" href="./play/?site=io&amp;vehicle=pl01&amp;eva=1">Explore Io <svg aria-hidden="true"><use href="#out"/></svg></a>
+            </div>
+          </details>
+          <details>
+            <summary><span class="micro">03</span>Escape the sandworm<svg aria-hidden="true"><use href="#right"/></svg></summary>
+            <div class="brief">
+              <p>Your ornithopter has drawn a sandworm. Watch for a ridge moving across the dunes of Arrakis and lift off before it reaches you.</p>
+              <a class="textlink" href="./play/?journey=wormsign">Fly Wormsign <svg aria-hidden="true"><use href="#out"/></svg></a>
+            </div>
+          </details>
+          <details>
+            <summary><span class="micro">04</span>Skim a black hole<svg aria-hidden="true"><use href="#right"/></svg></summary>
+            <div class="brief">
+              <p>Take the helm of Aurora in the ergosphere. Watch the light of the accretion disk bend as the spinning black hole drags spacetime around it.</p>
+              <a class="textlink" href="./play/?spacetime=ergosphere&amp;vehicle=aurora&amp;at=0.46&amp;pilot=1">Pilot Aurora <svg aria-hidden="true"><use href="#out"/></svg></a>
+            </div>
+          </details>
+        </div>
+        <a class="route-preview" href="./play/?launch=day" aria-label="Starbase, Texas. Launch Starship">
+          <img class="visible" src="./play/liftoff-posters/7.webp" width="1280" height="720" loading="lazy" alt="Starship climbing above Earth’s curved horizon">
+          <img src="images/io-1220.webp" srcset="images/io-740.webp 740w, images/io-1220.webp 1220w" sizes="(max-width:720px) 90vw, 55vw" width="1220" height="720" loading="lazy" alt="Lava vents and Jupiter above the landing site on Io">
+          <img src="images/worm-1280.webp" srcset="images/worm-740.webp 740w, images/worm-1280.webp 1280w" sizes="(max-width:720px) 90vw, 55vw" width="1280" height="720" loading="lazy" alt="A giant sandworm bursts through the desert">
+          <img src="images/edge-1920.webp" srcset="images/edge-740.webp 740w, images/edge-1920.webp 1920w" sizes="(max-width:720px) 90vw, 55vw" width="1920" height="1080" loading="lazy" alt="A small spacecraft skims a black hole’s accretion disk">
+          <div class="overlay"><span class="micro"><svg aria-hidden="true"><use href="#target"/></svg><span id="route-caption">Starbase, Texas</span></span><span class="round"><svg aria-hidden="true"><use href="#out"/></svg></span></div>
+        </a>
+      </div>
+    </section>
+
+    <section id="films" aria-labelledby="films-title">
+      <div class="wrap block">
+        <p class="kicker"><span></span>Captured in Perilune</p>
+        <div class="title-row">
+          <h2 id="films-title">Flight films<span>.</span></h2>
+          <a class="textlink" href="./play/tour.html">Interactive film library <svg aria-hidden="true"><use href="#out"/></svg></a>
+        </div>
+        <div class="cinema">
+          <a class="feature film" href="films/wormsign.mp4" aria-haspopup="dialog" data-film="wormsign">
+            <img src="images/wormeye-1280.webp" srcset="images/wormeye-740.webp 740w, images/wormeye-1280.webp 1280w" sizes="(max-width:720px) 90vw, 55vw" width="1280" height="720" alt="The view straight down into an opening in the sand" loading="lazy">
+            <span class="film-label"><span class="micro">On the surface of Arrakis</span><strong>Wormsign</strong></span>
+            <span class="play-icon"><svg aria-hidden="true"><use href="#play"/></svg></span>
+            <span class="duration micro">00:31</span>
+          </a>
+          <div class="reels">
+            <a class="reel film" href="./play/liftoff.mp4" aria-haspopup="dialog" data-film="liftoff">
+              <span class="still"><img src="./play/liftoff-posters/3.webp" loading="lazy" alt="" width="1280" height="720"><span class="play-icon"><svg aria-hidden="true"><use href="#play"/></svg></span></span>
+              <span><span class="micro">00:36</span><strong>Liftoff</strong><span>From Starbase to orbit.</span></span>
+            </a>
+            <a class="reel film" href="./play/beyond-1080.mp4" aria-haspopup="dialog" data-film="beyond">
+              <span class="still"><img src="images/andromeda-480.webp" loading="lazy" alt="" width="480" height="270"><span class="play-icon"><svg aria-hidden="true"><use href="#play"/></svg></span></span>
+              <span><span class="micro">00:42</span><strong>Beyond</strong><span>Across intergalactic space.</span></span>
+            </a>
+            <a class="reel film" href="./play/spacetime.mp4" aria-haspopup="dialog" data-film="spacetime">
+              <span class="still"><img src="images/bridge-480.webp" loading="lazy" alt="" width="480" height="270"><span class="play-icon"><svg aria-hidden="true"><use href="#play"/></svg></span></span>
+              <span><span class="micro">00:20</span><strong>Spacetime</strong><span>From a wormhole to a cosmic bounce.</span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="gallery" class="wrap block" aria-labelledby="gallery-title">
+      <p class="kicker"><span></span>In-game photography</p>
+      <div class="title-row">
+        <h2 id="gallery-title">Flight gallery<span>.</span></h2>
+        <p>Open a frame to fly there.</p>
+      </div>
+      <div class="gallery">
+        <a href="images/warp-1920.webp" data-action="Plan warp flight" data-fly="?vehicle=asterion&amp;start=earth&amp;plan=proximab&amp;propulsion=warp" aria-haspopup="dialog">
+          <img src="images/warp-740.webp" srcset="images/warp-740.webp 740w, images/warp-1920.webp 1920w" sizes="(max-width:720px) 65vw, (min-width:1980px) 860px, 42vw" loading="lazy" alt="A blue and copper field surrounds a ringed spacecraft above Earth" width="740" height="416">
+          <span class="photo-caption"><span class="micro">Asterion</span><strong>The warp field</strong></span>
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="images/spot-1280.webp" data-fly="?start=jupiter&amp;weather=1" aria-haspopup="dialog">
+          <img src="images/spot-740.webp" srcset="images/spot-740.webp 740w, images/spot-1280.webp 1280w" sizes="(max-width:720px) 65vw, (min-width:1980px) 860px, 42vw" loading="lazy" alt="A red oval storm swirls between bands of pale cloud" width="740" height="416">
+          <span class="photo-caption"><span class="micro">Jupiter</span><strong>The Great Red Spot</strong></span>
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="images/sand-1280.webp" data-fly="?imperium=arrakis&amp;descent=1&amp;camera=horizon&amp;light=sunset&amp;vehicle=ornithopter" aria-haspopup="dialog">
+          <img src="images/sand-740.webp" srcset="images/sand-740.webp 740w, images/sand-1280.webp 1280w" sizes="(max-width:720px) 65vw, (min-width:1980px) 860px, 42vw" loading="lazy" alt="A Kite ornithopter over the desert at sunset" width="740" height="416">
+          <span class="photo-caption"><span class="micro">Arrakis</span><strong>Last light</strong></span>
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="images/flare-1280.webp" data-action="View eruption" data-fly="?events=flare" aria-haspopup="dialog">
+          <img src="images/flare-740.webp" srcset="images/flare-740.webp 740w, images/flare-1280.webp 1280w" sizes="(max-width:720px) 65vw, (min-width:1980px) 860px, 42vw" loading="lazy" alt="A glowing loop of plasma arches beyond the solar limb" width="740" height="416">
+          <span class="photo-caption"><span class="micro">The Sun</span><strong>Solar eruption</strong></span>
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="images/merger-1920.webp" data-fly="?spacetime=strain&amp;at=0.43&amp;pilot=1" aria-haspopup="dialog">
+          <img src="images/merger-740.webp" srcset="images/merger-740.webp 740w, images/merger-1920.webp 1920w" sizes="(max-width:720px) 65vw, (min-width:1980px) 860px, 42vw" loading="lazy" alt="Two compact stars approach one another amid violet rings" width="740" height="416">
+          <span class="photo-caption"><span class="micro">Spacetime</span><strong>The last orbit</strong></span>
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="images/convoy-1568.webp" data-fly="?from=caladan&amp;heighliner=arrakis&amp;vehicle=ornithopter&amp;linerAt=0.36" aria-haspopup="dialog">
+          <img src="images/convoy-740.webp" srcset="images/convoy-740.webp 740w, images/convoy-1568.webp 1568w" sizes="(max-width:720px) 65vw, (min-width:1980px) 860px, 42vw" loading="lazy" alt="A Kite flies between convoys inside a Heighliner with Arrakis visible ahead" width="740" height="416">
+          <span class="photo-caption"><span class="micro">Caladan to Arrakis</span><strong>High Passage</strong></span>
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="images/rings-1920.webp" data-action="Review ring pass" data-fly="?rings=1" aria-haspopup="dialog">
+          <img src="images/rings-740.webp" srcset="images/rings-740.webp 740w, images/rings-1920.webp 1920w" sizes="(max-width:720px) 65vw, (min-width:1980px) 860px, 42vw" loading="lazy" alt="A spaceship flies among fragments of ice above Saturn" width="740" height="416">
+          <span class="photo-caption"><span class="micro">Saturn</span><strong>The A ring</strong></span>
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="images/skies-980.webp" data-fly="?imperium=arrakis&amp;vehicle=ornithopter&amp;descent=1&amp;camera=cockpit" aria-haspopup="dialog">
+          <img src="images/skies-740.webp" srcset="images/skies-740.webp 740w, images/skies-980.webp 980w" sizes="(max-width:720px) 65vw, (min-width:1980px) 860px, 42vw" loading="lazy" alt="A view over sunlit cliffs from inside an ornithopter" width="740" height="416">
+          <span class="photo-caption"><span class="micro">Kite</span><strong>Through the canopy</strong></span>
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="images/choir-1920.webp" data-fly="?vehicle=aurora&amp;deep=choir" aria-haspopup="dialog">
+          <img src="images/choir-740.webp" srcset="images/choir-740.webp 740w, images/choir-1920.webp 1920w" sizes="(max-width:720px) 65vw, (min-width:1980px) 860px, 42vw" loading="lazy" alt="A ring of inhabited structures against a spiral galaxy" width="740" height="416">
+          <span class="photo-caption"><span class="micro">Choir Gate</span><strong>First contact</strong></span>
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="images/bubble-1920.webp" data-fly="?spacetime=bubbles&amp;at=0.478&amp;pilot=1" aria-haspopup="dialog">
+          <img src="images/bubble-740.webp" srcset="images/bubble-740.webp 740w, images/bubble-1920.webp 1920w" sizes="(max-width:720px) 65vw, (min-width:1980px) 860px, 42vw" loading="lazy" alt="Two translucent universes collide in a hypothetical cosmos" width="740" height="416">
+          <span class="photo-caption"><span class="micro">Spacetime</span><strong>A sea of universes</strong></span>
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+      </div>
+    </section>
+    <section class="end" aria-labelledby="end-title">
+      <img src="images/passage-1152.webp" srcset="images/passage-740.webp 740w, images/passage-1152.webp 1152w" sizes="100vw" width="1152" height="648" alt="" loading="lazy">
+      <div class="wrap">
+        <h2 id="end-title">Take the controls<span>.</span></h2>
+        <p>Fly free in your browser on desktop or mobile.</p>
+        <a class="cta" href="./play/">Play Perilune <svg aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+    </section>
+    <section class="wrap notes" aria-label="Flight information">
+      <details>
+        <summary>What do I need to play?</summary>
+        <p>Use a current browser with WebGPU or WebGL 2 and hardware acceleration. Use touch, a gamepad, or a keyboard and mouse. Fly manually or let the onboard computer plot a course and take you into orbit. Open Settings in flight to tune graphics or install Perilune. After the offline package is ready, you can start in Earth orbit without a connection.</p>
+      </details>
+      <details>
+        <summary>How realistic is the flight model?</summary>
+        <p>Plan your burns around gravity, thrust and fuel. During entry, monitor heating, drag and pressure. Warp drives, jumps, Heighliners and several spacetime journeys explore what might be possible in fiction. The <a href="./play/sources.html">flight model notes</a> explain the assumptions and link to the research.</p>
+      </details>
+      <details>
+        <summary>Can I fly without an API key?</summary>
+        <p>Yes. The flight computer can navigate using local commands. Optional AI navigation and voice use a personal OpenAI key and can incur charges. The browser connects directly to OpenAI. A passphrase protects a saved key while locked. Other apps on the same origin can read a key stored without encryption. For a shared browser, use the tab-only setting and remove your key when finished.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <a class="brand" href="#overview"><img src="./play/mark.svg" width="34" height="34" alt="">Perilune</a>
+    <nav aria-label="Resources">
+      <a href="./play/pilot-guide.pdf">Pilot guide</a>
+      <a href="./play/sources.html">Science &amp; credits</a>
+      <a href="https://github.com/arizzi74/Perilune">Source code</a>
+      <a href="https://arizzi74.github.io/">More projects</a>
+    </nav>
+    <a href="#overview" class="round up" aria-label="Back to top"><svg aria-hidden="true"><use href="#right"/></svg></a>
+  </footer>
+
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-head">
+      <span class="micro" id="viewer-label">Perilune</span>
+      <button class="round" id="close" autofocus aria-label="Close viewer"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <div id="media"></div>
+    <div class="viewer-bottom">
+      <h3 id="viewer-title" aria-live="polite"></h3>
+      <a class="textlink" href="./play/" id="viewer-fly"><span>Fly here</span> <svg aria-hidden="true"><use href="#out"/></svg></a>
+      <div id="gallery-arrows">
+        <button class="round" id="previous" aria-label="Previous image"><svg aria-hidden="true"><use href="#right"/></svg></button>
+        <button class="round" id="next" aria-label="Next image"><svg aria-hidden="true"><use href="#right"/></svg></button>
+      </div>
+    </div>
+    <p id="media-error" role="status" hidden>This browser could not load the media. <a>Open the file directly</a></p>
+  </dialog>
+</body>
+</html>

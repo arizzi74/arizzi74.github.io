@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070c13">
+  <meta name="description" content="Experience 18 flights through Perilune, from orbital sunrise to a black hole. Play any scene in the space simulator.">
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <title>Expedition · Perilune</title>
+  <script type="module" crossorigin src="./assets/tour-D_aC0xa1.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/catalog-BamZbHCG.js">
+  <link rel="stylesheet" crossorigin href="./assets/tour-B_wvNfm4.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="./" aria-label="Perilune simulator"><img alt="" src="./mark.svg" width="38" height="38"><strong>Perilune</strong><span>Expedition</span></a>
+    <nav aria-label="Simulator links">
+      <a id="watch-imperium" href="./tour.html?lesson=imperium" aria-label="Watch Worlds of Dune"><i data-icon="play"></i><span><span class="watch-prefix">Worlds of </span>Dune</span></a>
+      <a class="guide" href="./pilot-guide.pdf" target="_blank" rel="noopener">Pilot guide</a>
+      <a class="launch" href="./?expedition=home"><span>Open simulator</span><i data-icon="out"></i></a>
+    </nav>
+  </header>
+  <main>
+    <div class="theater">
+      <section id="screen" aria-label="Gameplay film">
+        <video playsinline controls preload="none" aria-label="Perilune Expedition, a tour of the simulator">
+          <track kind="captions" srclang="en" label="English">
+        </video>
+        <div class="fallback-image" aria-hidden="true" hidden></div>
+        <div class="premiere">
+          <small id="intro">Gameplay film &nbsp; / &nbsp; 18 scenes</small>
+          <h1>Expedition</h1>
+          <p id="lesson-caption" hidden>Return to Earth from 420 km up</p>
+          <button type="button" class="play" aria-describedby="flash-note"><i data-icon="play"></i>Play film</button>
+          <div class="warning" id="flash-note">Bright flash at 1:08</div>
+        </div>
+      </section>
+      <p class="fallback" hidden>The film could not play in this browser. You can still select any scene and open its flight.</p>
+      <article>
+        <div class="context"><span id="counter"></span><small id="where"></small><a class="permalink" title="Link to this scene" aria-label="Link to this scene" href="#1"><i data-icon="link"></i></a></div>
+        <div class="now"><h2 id="title"></h2><a class="action" href="./"><span></span><i data-icon="out"></i></a></div>
+        <p id="description"></p>
+        <nav class="dune-guides" aria-label="Dune flight guides" hidden>
+          <a href="./imperium-guide.pdf" target="_blank" rel="noopener"><i data-icon="book"></i>Dune field guide</a>
+          <a href="./imperium-guide.pdf#page=9" target="_blank" rel="noopener">240 destinations<i data-icon="out"></i></a>
+          <a href="./pilot-guide.pdf#page=30" target="_blank" rel="noopener">Pilot guide<i data-icon="out"></i></a>
+        </nav>
+      </article>
+    </div>
+    <aside aria-label="Scene index">
+      <div class="list-top">
+        <h2>Flight scenes</h2>
+        <select id="edition" aria-label="Film quality or photos only">
+          <option value="hd">HD · 720p</option>
+          <option value="lite">Save data · 480p</option>
+          <option value="photo">Photos only</option>
+        </select>
+      </div>
+      <ol id="chapters"></ol>
+    </aside>
+  </main>
+  <footer>
+    <p>Captured in Perilune at 24 fps. Time is compressed in selected scenes. A merger near 1:08 includes a bright flash.</p>
+    <nav aria-label="Film links"><a class="other" data-film-link href="./tour.html?lesson=return">Coming home</a><a data-film-link href="./tour.html?lesson=launch">Liftoff</a><a data-film-link href="./tour.html?lesson=webgpu">Passage</a><a data-film-link href="./tour.html?lesson=beyond">Beyond</a><a data-film-link href="./tour.html?lesson=heighliners">Heighliners</a><a href="./sources.html#director">Production notes</a><a href="./expedition.mp4" download="Perilune-Expedition.mp4"><i data-icon="download"></i>Film</a></nav>
+  </footer>
+  <noscript>Watch <a href="./imperium.mp4">Worlds of Dune</a>, <a href="./expedition.mp4">Expedition</a>, <a href="./lesson.mp4">Coming home</a>, <a href="./liftoff.mp4">Liftoff</a>, <a href="./webgpu.mp4">Passage</a>, <a href="./beyond.mp4">Beyond</a>, <a href="./spacetime.mp4">Spacetime</a> or <a href="./heighliners.mp4">Heighliners</a>. <a href="./imperium.en.vtt">Dune captions</a>. <a href="./imperium-guide.pdf">Dune field guide</a>. <a href="./">Open the simulator</a>.</noscript>
+</body>
+</html>
