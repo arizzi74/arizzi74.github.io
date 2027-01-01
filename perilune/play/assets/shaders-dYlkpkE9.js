@@ -6020,6 +6020,7 @@ vec3 otherPlanet(vec3 dir,vec3 p,vec3 n,vec2 uv,float dist,float mu){
 `,W=`varying vec3 vRay;
 varying vec2 vScreen;
 uniform sampler2D milkyway;
+uniform float skyExposure;
 uniform vec3 sun;
 uniform float angle;
 uniform float sunVisible;
@@ -6046,6 +6047,7 @@ void main(){
  float dust=stars.r*.28+stars.g*.54+stars.b*.18;
  vec3 bg=vec3(.004,.009,.021)+max(vec3(0.),stars-.041)*vec3(.28,.39,.62);
  bg+=smoothstep(.07,.34,dust)*vec3(.008,.010,.018);
+ bg*=skyExposure;
  // Optical magnification resolves the disk independently of distance.
  // Keep its angular radius physical and scale the glare to the field.
  float optics=clamp(2.*uSize.y,.00001,1.);
@@ -8529,6 +8531,7 @@ void main(){
 #ifndef OPEN_OCEAN
 uniform sampler2D stone;
 uniform sampler2D lunar;
+uniform sampler2D basins;
 #endif
 varying vec3 vEast;
 varying vec3 vNorth;
@@ -8645,6 +8648,19 @@ vec3 grains(vec2 p){
   vec2 facet=.5+.103*(ridges.yz-.5)+.058*(slope.zw-.5);
   float regolith=.338+.108*(ridges.a-.5)+.036*(slope.r-.5);
   fine=mix(fine,vec3(facet,regolith),remote);
+  if(vGround.x>.5){
+   vec2 atSite=vTerrain.xz-vec2(200.,15.);
+   float radius=length(atSite);
+   float outer=smoothstep(455.,570.,radius);
+   vec2 warped=atSite+15.*(ridges.gb-.5)+3.6*(slope.rg-.5);
+   vec3 big=texture2D(basins,warped/5237.+.32).rgb;
+   mat2 twist=mat2(.8,.6,-.6,.8);
+   vec3 small=texture2D(basins,twist*(atSite+3.*(slope.zw-.5))/1171.+.147).rgb;
+   vec2 normal=(big.xy-.5)*.96+twist*(small.xy-.5)*.62;
+   float albedo=(.63*big.z+.37*small.z)*1.64;
+   fine.rg+=normal*outer;
+   fine.b*=mix(1.,albedo,outer);
+  }
  }
  return fine;
 }
@@ -8953,6 +8969,13 @@ vec3 mixGround(){
  }else{
   vec3 tones=planet==1.?vec3(.175,.166,.163):planet==5.?vec3(.4,.36,.33):vec3(.19,.178,.166);
   col=tones*(.32+.79*crest+.33*valley);
+  if(planet==1.&&vGround.x>.5){
+   vec2 ring=vTerrain.xz-vec2(200.,15.);
+   float edge=length(ring)+17.*(crest-.5);
+   float inner=smoothstep(425.,530.,edge)*(1.-smoothstep(545.,621.,edge));
+   float debris=sand(ring*.023+hill);
+   col*=vec3(1.48,1.52,1.48)*(1.02-.4*inner+.53*(debris-.5));
+  }
  }
 #endif
  col*=.55+.43*silt+.24*grit+.29*dust;
